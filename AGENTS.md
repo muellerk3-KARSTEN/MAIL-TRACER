@@ -14,7 +14,7 @@
 12. **Testdaten sind erfunden** (Domains auf `.example`).
 
 13. **Lange Arbeiten laufen im Hilfsprozess** (`arbeit.py`), nie im Prozess der Oberfläche. Schlüssel gehen nur über die Standardeingabe.
-14. **Wissensengine:** Nur belegte Beziehungen verbinden Gespräche, alles andere bleibt Hinweis. Abgeleitetes darf jederzeit neu berechnet werden; was der Mensch entscheidet, steht nur in `korrektur` und `notiz`, gebunden an den Abdruck der Mail.
+14. **Wissensengine:** Gespräche verbinden sich nur über Beziehungen ab Gewicht `GRENZE` (gleiche Nummer, weitergereichte Datei, hin- und hergeschickte Fassung). Ist eine davon nicht belegt, bleibt die Zuordnung als Hinweis gekennzeichnet. Betreff, Zeitnähe und gemeinsame Wörter schlagen nur vor. Abgeleitetes darf jederzeit neu berechnet werden; was der Mensch entscheidet, steht nur in `korrektur` und `notiz`, gebunden an den Abdruck der Mail.
 15. **Erkennungsregeln:** Nach jeder Änderung `python tests/referenz/bestand.py` und die Zahlen in `docs/ERKENNUNGSGUETE.md` nachführen. Erwartungen nie an das Ergebnis anpassen. Der zurückgehaltene Bestand ist verbraucht; für eine neue ehrliche Zahl braucht es neue Mails, die vor der Auswertung festgeschrieben werden.
 16. **Reihenfolge und Umfang** stehen in `docs/MASTERANWEISUNG_V3.md`, der aktuelle Stand in `docs/STAND.md`. Echte Konten, dienstliche Mails und Schreibzugriffe auf Server nur nach ausdrücklicher Freigabe.
 

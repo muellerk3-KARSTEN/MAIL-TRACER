@@ -103,7 +103,7 @@ A matter collects mails about the same thing, even with different subjects, send
 
 ![Matter](bilder/13-vorgang.webp)
 
-**Documented** means that a reply reference, the same number or the same file connects the mails. Anything weaker appears only as a **hint** and connects nothing by itself. Every connection states its reason.
+**Documented** means that a reply reference, the same number or the same file connects the mails. Two less certain features also connect mails but are marked as a **hint**: a number that is never called a contract number or similar, and a revised version of the same document that went back and forth between the same people. Anything weaker is only suggested to you. Every connection states its reason.
 
 The file shows:
 

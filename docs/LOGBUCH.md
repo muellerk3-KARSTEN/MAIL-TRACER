@@ -13,6 +13,7 @@
 | `5d42b68` | Regeln eingefroren, danach erste Auswertung des zurückgehaltenen Bestands |
 | `dc58d29` | Akten, Entdeckungen, Berichte, Entfernen, Wiederherstellen, Praxistest, Übersetzungen |
 | `416a81f`, `3f1ac42` | Linux-Paket, Selbsttest, Prüfablauf für beide Systeme |
+| `7d94223` und folgender | halber Arbeitsspeicher, Handbuch in drei Sprachen, Unterlagen |
 
 ### Übernahmematrix
 
@@ -20,7 +21,8 @@
 |---|---|---|---|
 | Verknüpfen mit Grund, belegt oder vermutet | `cmp-data-verknuepfung-mit-grund` (MEIN-AKTENSCHRANK `wissen.py` @0fbd678) | nur Verfahren | Grundsatz übernommen. Dort wird ein Dokument einer Akte zugeordnet; hier entstehen Vorgänge aus einem Netz von Gesprächen, mit Trennen und Zusammenführen |
 | Texterkennung | `cmp-doc-ocr-je-seite-mit-wortsicherheit` (Dokumenten-und-OCR-Aufbereiter @c733626) | nur Verfahren | ruft dasselbe Tesseract; mitliefern würde das Paket vervielfachen |
-| PDF-Bericht | `cmp-doc-pdf-bericht-ohne-bibliothek` (NEUBAU-MUELLER-CHECK) | bewusst neu | dort TypeScript im Browser; pypdfium2 ist hier schon im Paket und bettet Schriften ein |
+| Datei, die sich im Browser mit Passwort öffnet | MEIN-AKTENSCHRANK `archivwerkzeug/notfall.py` @0fbd678 | übernommen, erweitert | nimmt jetzt jede Dateiart auf |
+| PDF-Bericht | `cmp-doc-pdf-bericht-ohne-bibliothek` (NEUBAU-MUELLER-CHECK) | bewusst neu | dort TypeScript im Browser; pypdfium2 ist hier schon im Paket |
 | Mails zu Ereignissen | `cmp-data-ereignisimport-mit-adaptern` (INCIDENT-TOOL) | bewusst neu | zerlegt kopierten Text, keine Maildateien |
 | PST, MSG lesen | gesucht, nicht gefunden | fremde Bausteine | libpff-python, olefile |
 | Zusagen, Widersprüche, Dokumentfassungen | gesucht, nicht gefunden | neu | |
@@ -29,10 +31,16 @@
 
 - **Platzbedarf:** Nicht das Suchverzeichnis war schuld, sondern die Tabellenart der Originale. Andere Tabellenart, längere Texte gepackt.
 - **Zähe Suche beim Einlesen:** Python teilt sich in einem Prozess die Rechenzeit. Einlesen läuft jetzt in einem eigenen.
-- **Arbeitsspeicher der Auswertung:** erst 1,2 GB bei 100.000 Mails, weil alle Aussagen gleichzeitig geladen waren. Jetzt in Portionen.
+- **Arbeitsspeicher der Auswertung:** erst 1,2 GB bei 100.000 Mails, weil alle Aussagen gleichzeitig geladen waren. Jetzt in Portionen, 492 MB.
 - **Paketbau:** Eine Aufräumregel für Linux löschte unter Windows `Lib/threading.py`, weil Windows Groß- und Kleinschreibung nicht unterscheidet. Der Selbsttest des fertigen Pakets hat es gefunden, bevor etwas ausgeliefert wurde.
 - **PST:** Der Baustein bricht an beschädigten Ordnern und bestimmten Anhängen ab. Solche Stellen werden übersprungen und gemeldet.
 - **Erkennung:** Drei Fehler zeigte erst der zurückgehaltene Bestand, siehe `ERKENNUNGSGUETE.md`.
+
+- **Beschreibung gegen Code:** Beim Gegenlesen stand in den Unterlagen, nur Belegtes verbinde Mails. Der Code verbindet auch über unbeschriftete Nummern und überarbeitete Fassungen und kennzeichnet das als Hinweis. Die Texte sind berichtigt.
+
+### Prüfläufe
+
+`python -m pytest tests` (185), `python tests/browserlauf.py` (77), `python werkzeuge/woerter.py`, `python werkzeuge/handbuch_bauen.py`, `python werkzeuge/messen.py 1000 10000 100000`, GitHub-Ablauf `pruefen` auf Windows, Ubuntu und Debian 11. Ergebnisse in PRUEFBERICHT.
 
 ### Zwölf Fragen der Vorprüfung (kurz)
 

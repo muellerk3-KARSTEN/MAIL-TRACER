@@ -103,7 +103,7 @@ Un expediente reúne correos sobre el mismo asunto, aunque cambien el título, e
 
 ![Expediente](bilder/13-vorgang.webp)
 
-**Probado** significa que una referencia de respuesta, el mismo número o el mismo archivo une los correos. Lo más débil aparece solo como **indicio** y no une nada por sí mismo. Cada relación dice su motivo.
+**Probado** significa que una referencia de respuesta, el mismo número o el mismo archivo une los correos. Dos rasgos menos seguros también unen correos, pero se marcan como **indicio**: un número que en ningún sitio se llama número de contrato o algo parecido, y una versión revisada del mismo documento que fue y vino entre las mismas personas. Lo más débil solo se te propone. Cada relación dice su motivo.
 
 El expediente muestra:
 

@@ -3,7 +3,7 @@
 nav{position:sticky;top:0;height:100vh;overflow:auto;padding:1.5rem 1rem;font-size:.92rem;border-right:1px solid var(--r)}nav a{display:block;color:var(--l);text-decoration:none;padding:.18rem .5rem;border-radius:.3rem}nav a.h1{color:var(--t);font-weight:650;margin-top:.8rem}nav a:hover{background:var(--b);color:var(--t)}
 main{background:var(--b);padding:2rem clamp(1rem,4vw,4rem) 5rem;min-width:0}main>*{max-width:56rem}h1{font-size:1.9rem;line-height:1.2;margin:4rem 0 1rem;padding-top:1.5rem;border-top:.25rem solid var(--s)}h1:first-child{margin-top:0}h2{font-size:1.35rem;margin:2.2rem 0 .6rem}h3{margin:1.6rem 0 .4rem}
 table{border-collapse:collapse;display:block;overflow-x:auto}td,th{border-top:1px solid var(--r);padding:.4rem .7rem;text-align:left;vertical-align:top}code{font-family:ui-monospace,Consolas,monospace;font-size:.9em;background:var(--g);padding:.1em .3em;border-radius:.25rem}pre{background:var(--g);padding:1rem;overflow:auto;border-radius:.4rem}pre code{padding:0}img{max-width:100%;border:1px solid var(--r);border-radius:.4rem}
-@media(max-width:800px){body{display:block}nav{position:static;height:auto;border:0}}</style></head><body><nav><a class="h1" href="#t0-stand-0-2-0-gegenüber-der-master-anweisung-v3">Stand</a><a href="#t0-stufe-1-einlesen-und-suchen">Stufe 1: Einlesen und Suchen</a><a href="#t0-stufe-2-wissensengine">Stufe 2: Wissensengine</a><a href="#t0-stufen-3-bis-5">Stufen 3 bis 5</a><a href="#t0-bekannte-grenzen">Bekannte Grenzen</a><a href="#t0-nächste-schritte">Nächste Schritte</a><a class="h1" href="#t1-prüfbericht-0-1-0">Prüfbericht</a><a href="#t1-ergebnis">Ergebnis</a><a href="#t1-was-die-wichtigsten-prüfungen-zeigen">Was die wichtigsten Prüfungen zeigen</a><a href="#t1-nicht-geprüft">Nicht geprüft</a><a href="#t1-messung">Messung</a><a class="h1" href="#t2-wie-gut-erkennt-die-wissensengine">Erkennungsgüte</a><a href="#t2-zurückgehaltener-bestand-erste-auswertung">Zurückgehaltener Bestand, erste Auswertung</a><a href="#t2-nach-der-änderung">Nach der Änderung</a><a class="h1" href="#t3-architektur">Architektur</a><a href="#t3-entscheidungen">Entscheidungen</a><a href="#t3-wissensengine">Wissensengine</a><a href="#t3-datenmodell-fassung-2">Datenmodell (Fassung 2)</a><a href="#t3-mailtransport-stufen-3-und-4-noch-nicht-gebaut">Mailtransport (Stufen 3 und 4, noch nicht gebaut)</a><a href="#t3-anschluss-anderer-programme">Anschluss anderer Programme</a><a href="#t3-sicherheit">Sicherheit</a><a class="h1" href="#t4-marktvergleich">Marktvergleich</a><a href="#t4-was-sich-daraus-ergibt">Was sich daraus ergibt</a><a href="#t4-übernommene-ideen-kein-übernommener-code">Übernommene Ideen, kein übernommener Code</a><a href="#t4-bausteine-für-outlook-dateien">Bausteine für Outlook-Dateien</a><a class="h1" href="#t5-soll-ist-abgleich-mit-der-master-anweisung-v3">Soll-Ist-Abgleich</a><a href="#t5-ursache-des-speicherbedarfs">Ursache des Speicherbedarfs</a><a class="h1" href="#t6-lizenzen-der-bausteine">Lizenzen</a><a class="h1" href="#t7-entwicklungslogbuch">Logbuch</a><a href="#t7-2026-12-28-0-2-0-v3-rest-von-stufe-1-wissensengine">2026-12-28 – 0.2.0: V3, Rest von Stufe 1, Wissensengine</a><a href="#t7-2026-12-28-0-1-0-einlesen-suche-oberfläche">2026-12-28 – 0.1.0: Einlesen, Suche, Oberfläche</a></nav><main><h1 id="t0-stand-0-2-0-gegenüber-der-master-anweisung-v3">Stand 0.2.0 gegenüber der Master-Anweisung V3</h1>
+@media(max-width:800px){body{display:block}nav{position:static;height:auto;border:0}}</style></head><body><nav><a class="h1" href="#t0-stand-0-2-0-gegenüber-der-master-anweisung-v3">Stand</a><a href="#t0-stufe-1-einlesen-und-suchen">Stufe 1: Einlesen und Suchen</a><a href="#t0-stufe-2-wissensengine">Stufe 2: Wissensengine</a><a href="#t0-stufen-3-bis-5">Stufen 3 bis 5</a><a href="#t0-bekannte-grenzen">Bekannte Grenzen</a><a href="#t0-nächste-schritte">Nächste Schritte</a><a class="h1" href="#t1-prüfbericht-0-2-0">Prüfbericht</a><a href="#t1-ergebnis">Ergebnis</a><a href="#t1-was-die-wichtigsten-prüfungen-zeigen">Was die wichtigsten Prüfungen zeigen</a><a href="#t1-outlook-von-hand-erprobt">Outlook, von Hand erprobt</a><a href="#t1-nicht-geprüft">Nicht geprüft</a><a href="#t1-messung">Messung</a><a class="h1" href="#t2-wie-gut-erkennt-die-wissensengine">Erkennungsgüte</a><a href="#t2-zurückgehaltener-bestand-erste-auswertung">Zurückgehaltener Bestand, erste Auswertung</a><a href="#t2-nach-der-änderung">Nach der Änderung</a><a class="h1" href="#t3-architektur">Architektur</a><a href="#t3-entscheidungen">Entscheidungen</a><a href="#t3-wissensengine">Wissensengine</a><a href="#t3-datenmodell-fassung-2">Datenmodell (Fassung 2)</a><a href="#t3-mailtransport-stufen-3-und-4-noch-nicht-gebaut">Mailtransport (Stufen 3 und 4, noch nicht gebaut)</a><a href="#t3-anschluss-anderer-programme">Anschluss anderer Programme</a><a href="#t3-sicherheit">Sicherheit</a><a class="h1" href="#t4-marktvergleich">Marktvergleich</a><a href="#t4-was-sich-daraus-ergibt">Was sich daraus ergibt</a><a href="#t4-übernommene-ideen-kein-übernommener-code">Übernommene Ideen, kein übernommener Code</a><a href="#t4-bausteine-für-outlook-dateien">Bausteine für Outlook-Dateien</a><a class="h1" href="#t5-soll-ist-abgleich-mit-der-master-anweisung-v3">Soll-Ist-Abgleich</a><a href="#t5-ursache-des-speicherbedarfs">Ursache des Speicherbedarfs</a><a class="h1" href="#t6-lizenzen-der-bausteine">Lizenzen</a><a class="h1" href="#t7-entwicklungslogbuch">Logbuch</a><a href="#t7-2026-12-28-0-2-0-v3-rest-von-stufe-1-wissensengine">2026-12-28 – 0.2.0: V3, Rest von Stufe 1, Wissensengine</a><a href="#t7-2026-12-28-0-1-0-einlesen-suche-oberfläche">2026-12-28 – 0.1.0: Einlesen, Suche, Oberfläche</a></nav><main><h1 id="t0-stand-0-2-0-gegenüber-der-master-anweisung-v3">Stand 0.2.0 gegenüber der Master-Anweisung V3</h1>
 <p><strong>geprüft</strong> = von einem ausgeführten Test belegt · <strong>gebaut</strong> = vorhanden, nicht eigens geprüft · <strong>offen beim Nutzer</strong> = braucht echte Mails oder deinen Rechner · <strong>fehlt</strong> = nicht vorhanden</p>
 <p>Alle Tests liefen mit erfundenen Mails.</p>
 <h2 id="t0-stufe-1-einlesen-und-suchen">Stufe 1: Einlesen und Suchen</h2>
@@ -207,8 +207,8 @@ table{border-collapse:collapse;display:block;overflow-x:auto}td,th{border-top:1p
 <ol>
 <li>Probelauf mit einer Kopie echter privater Mails und Praxistest. Das ist der einzige Weg zu einer belastbaren Zahl.</li>
 <li>Stufe 3: Abruf über IMAP, nur lesend, zuerst gegen einen lokalen Testserver. Ein echtes Konto erst nach deiner ausdrücklichen Freigabe.</li>
-</ol><h1 id="t1-prüfbericht-0-1-0">Prüfbericht 0.1.0</h1>
-<p>Stand 28.12.2026. Alle Mails in den Prüfungen sind erfunden. <strong>Mit echten Mails und einem echten Thunderbird-Profil wurde noch nicht geprüft.</strong></p>
+</ol><h1 id="t1-prüfbericht-0-2-0">Prüfbericht 0.2.0</h1>
+<p>Stand 28.12.2026. Alle Mails in den automatischen Prüfungen sind erfunden. <strong>Mit echten Mails und einem echten Thunderbird-Profil wurde noch nicht geprüft.</strong></p>
 <h2 id="t1-ergebnis">Ergebnis</h2>
 <table>
 <thead>
@@ -220,49 +220,100 @@ table{border-collapse:collapse;display:block;overflow-x:auto}td,th{border-top:1p
 </thead>
 <tbody>
 <tr>
-<td>Einlesen, Suche, Server: 131 Tests</td>
+<td>Einlesen, Suche, Wissensengine, Bestand, Server: 185 Tests</td>
 <td>bestanden</td>
 <td>bestanden</td>
 </tr>
 <tr>
-<td>Bedienung im Browser: 50 Prüfungen</td>
-<td>bestanden (Chromium)</td>
+<td>Bedienung im Browser: 77 Prüfungen</td>
+<td>bestanden (Chromium, Chrome)</td>
 <td>bestanden (Edge)</td>
 </tr>
 <tr>
-<td>Selbsttest des fertigen Pakets mit eigenem Python</td>
-<td>–</td>
+<td>Selbsttest des fertigen Pakets mit eigenem Python: 16 Punkte</td>
+<td>bestanden (Ubuntu, dazu Debian 11 ohne Browser)</td>
 <td>bestanden</td>
 </tr>
 <tr>
-<td>Doppelklick auf die Startdatei, Fenster ohne Adresszeile</td>
+<td>Übersetzungen vollständig: 867 Texte in zwei Sprachen</td>
+<td>bestanden</td>
 <td>–</td>
+</tr>
+<tr>
+<td>Suchbeispiele der drei Handbücher ausgeführt</td>
+<td>bestanden</td>
+<td>–</td>
+</tr>
+<tr>
+<td>Doppelklick auf die Startdatei, Fenster ohne Adresszeile</td>
+<td><strong>nicht geprüft</strong></td>
 <td><strong>nicht geprüft</strong></td>
 </tr>
 <tr>
-<td>Windows 10 und 11 auf einem eigenen Rechner</td>
-<td>–</td>
+<td>Windows 10/11 und Linux Mint auf einem eigenen Rechner</td>
+<td><strong>nicht geprüft</strong></td>
 <td><strong>nicht geprüft</strong></td>
 </tr>
 </tbody>
 </table>
 <h2 id="t1-was-die-wichtigsten-prüfungen-zeigen">Was die wichtigsten Prüfungen zeigen</h2>
 <ul>
-<li><strong>Suche:</strong> 44 festgelegte Abfragen gegen bekannte Treffer. Dazu 400 zufällige, verschachtelte Abfragen an 160 Mails, verglichen mit einer zweiten, schlichten Berechnung. Treffer und ungewisse Mails stimmten jedes Mal überein. Beide Berechnungen stammen vom selben Entwickler; ein Denkfehler, der in beiden steckt, bliebe unbemerkt.</li>
-<li><strong>Abbruch:</strong> Einlesen an drei Stellen hart unterbrochen und fortgesetzt. Nichts doppelt, nichts verloren.</li>
+<li><strong>Suche:</strong> 400 zufällige, verschachtelte Abfragen, verglichen mit einer zweiten, schlichten Berechnung. Beide stammen vom selben Entwickler; ein Denkfehler, der in beiden steckt, bliebe unbemerkt.</li>
+<li><strong>Wissensengine:</strong> Reihenfolge der Mails, Einlesen in Teilen und vollständiger Neuaufbau führen zum selben Ergebnis. Kundennummern, Signaturen und Vordrucke verbinden nichts. Korrekturen überstehen Neuaufbau und neue Mails. Zur Güte: <code>ERKENNUNGSGUETE.md</code>.</li>
+<li><strong>Umstieg:</strong> Ein Bestand aus 0.1.0 wird umgestellt; ein Abbruch mittendrin lässt den alten Stand unversehrt.</li>
+<li><strong>Entfernen:</strong> Entfernte Mails hinterlassen in der Datenbank keine Spur im Klartext und kommen beim nächsten Einlesen nicht wieder.</li>
+<li><strong>Sicherung:</strong> Eine beschädigte Sicherung und ein vertauschtes Original fallen auf. Die Wiederherstellung wurde auch über die Oberfläche ausgeführt.</li>
+<li><strong>Eigener Prozess:</strong> Anhalten, Fortsetzen und Absturz des Hilfsprozesses geprüft, nichts doppelt, nichts verloren.</li>
 <li><strong>Quellen:</strong> Nach dem Einlesen bytegenau unverändert.</li>
-<li><strong>Feindliches:</strong> Zip-Bombe, nachladendes XML, kaputte PDFs, Skripte und Zählpixel in HTML, Pfade in Dateinamen, Formeln in der CSV-Liste, 1.500 zufällige Eingaben ins Suchfeld.</li>
-<li><strong>Verschlüsselung:</strong> Weder im Bestand noch in der Sicherung steht ein lesbares Wort.</li>
+<li><strong>Feindliches:</strong> Zip-Bombe, nachladendes XML, kaputte PDF- und Outlook-Dateien, Skripte und Zählpixel, Pfade in Dateinamen, Formeln in Tabellen, 1.500 zufällige Eingaben ins Suchfeld.</li>
 <li><strong>Netz:</strong> Im ganzen Browserlauf keine Verbindung nach außen.</li>
 </ul>
+<h2 id="t1-outlook-von-hand-erprobt">Outlook, von Hand erprobt</h2>
+<p>19 PST- und OST-Dateien und 47 MSG-Dateien aus öffentlichen Beispielsammlungen. Gewöhnliche Mails waren lesbar. Beschädigte Dateien und Ordner wurden gemeldet und übersprungen. Das ist kein Beleg für ein gewachsenes Postfach mit mehreren Gigabyte.</p>
 <h2 id="t1-nicht-geprüft">Nicht geprüft</h2>
-<p>Echte Mails, sehr große Postfächer mit vielen Anhängen, Vorleseprogramme, mehrere Monitore, Windows auf ARM. Zur Trefferquote der Erkennung von Nummern, Beträgen und Fristen gibt es keine Zahl; sie braucht einen echten Bestand.</p>
+<p>Echte Mails, sehr große Postfächer mit vielen Anhängen, Vorleseprogramme, mehrere Monitore, ARM. Die englischen und spanischen Texte hat kein Muttersprachler gelesen.</p>
 <h2 id="t1-messung">Messung</h2>
-<p>Linux, 2 Prozessorkerne, Python 3.13. Erfundene Textmails mit wenigen kleinen Anhängen, verschlüsselter Bestand. Die erste Suche nach dem Einlesen dauert länger, weil das Programm dabei seine Listen aufbaut.</p>
-<p><strong>Auffällig:</strong> Der Bestand ist bei reinen Textmails rund dreimal so groß wie die Quelle. Die Ursache ist noch nicht aufgeschlüsselt. Während des Einlesens von 100.000 Mails sind einzelne Suchen bis zu 5 Sekunden langsam, die meisten sofort da.</p>
+<p>Linux, 2 Prozessorkerne, Python 3.13. Erfundene Textmails mit wenigen kleinen Anhängen, verschlüsselter Bestand.</p>
+<table>
+<thead>
+<tr>
+<th>100.000 Mails (247 MB)</th>
+<th>0.1.0</th>
+<th>0.2.0</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Bestand</td>
+<td>795 MB</td>
+<td>623 MB, einschließlich der neuen Auswertungen</td>
+</tr>
+<tr>
+<td>Einlesen</td>
+<td>246 s</td>
+<td>436 s, davon rund 190 s für Aussagen, Vorgänge und Themen</td>
+</tr>
+<tr>
+<td>Suche während des Einlesens, längste</td>
+<td>5,3 s</td>
+<td>1,3 s; in einem zweiten Lauf 0,45 s; 95 von 100 unter 0,2 s</td>
+</tr>
+<tr>
+<td>Arbeitsspeicher</td>
+<td>482 MB</td>
+<td>Fenster 262 MB, während des Einlesens zusätzlich 492 MB</td>
+</tr>
+<tr>
+<td>Mail öffnen, Mitte</td>
+<td>55 ms</td>
+<td>1 ms</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Langsamer geworden</strong> ist das Einlesen, weil die Wissensengine dazukam. Lesen und Suchen geht währenddessen. Eine Korrektur an einem Vorgang rechnet die Zusammenhänge vollständig neu: bei 10.000 Mails 5 Sekunden, bei 100.000 rund 50 Sekunden im Hintergrund. Die erfundenen Mails enthalten mit gut sechs Aussagen je Mail vermutlich mehr als echte.</p>
 <h3 id="t1-1-000-mails-2-mb-47-anhänge">1.000 Mails (2 MB, 47 Anhänge)</h3>
-<p>Einlesen 2.0 s (495 Mails/s), Bestand 9 MB, Wortschatz 7266, höchster Speicherbedarf 102 MB.</p>
-<p>Suche während des Einlesens: Mitte 4 ms, längste 5 ms</p>
+<p>Einlesen 4.9 s (204 Mails/s), Phasen ab {'sucht': 0.0, 'liest': 0.4, 'anhaenge': 2.4, 'verknuepft aussagen': 2.8, 'verknuepft vorgaenge': 3.7, 'fertig': 4.1}, Bestand 7 MB, Wortschatz 7266, Arbeitsspeicher Fenster 102 MB, Einlesen 62 MB</p>
+<p>Suche während des Einlesens: Mitte 10 ms, 95 % unter 15 ms, längste 15 ms (12 Suchen)</p>
 <table>
 <thead>
 <tr>
@@ -276,38 +327,38 @@ table{border-collapse:collapse;display:block;overflow-x:auto}td,th{border-top:1p
 <tr>
 <td><code>(alles)</code></td>
 <td>1000</td>
-<td>11</td>
-<td>1</td>
+<td>10</td>
+<td>0</td>
 </tr>
 <tr>
 <td><code>vertrag</code></td>
 <td>395</td>
-<td>7</td>
-<td>3</td>
+<td>6</td>
+<td>4</td>
 </tr>
 <tr>
 <td><code>*vertrag*</code></td>
 <td>588</td>
-<td>6</td>
-<td>3</td>
+<td>7</td>
+<td>5</td>
 </tr>
 <tr>
 <td><code>rechnugn~</code></td>
 <td>392</td>
-<td>19</td>
-<td>3</td>
+<td>17</td>
+<td>4</td>
 </tr>
 <tr>
 <td><code>"offene frage"</code></td>
 <td>855</td>
+<td>8</td>
 <td>6</td>
-<td>5</td>
 </tr>
 <tr>
 <td><code>rechnung zahlung NICHT entwurf</code></td>
 <td>101</td>
-<td>8</td>
-<td>4</td>
+<td>9</td>
+<td>5</td>
 </tr>
 <tr>
 <td><code>vertrag NAHE/5 rechnung</code></td>
@@ -318,7 +369,7 @@ table{border-collapse:collapse;display:block;overflow-x:auto}td,th{border-top:1p
 <tr>
 <td><code>von:adler datum:2020</code></td>
 <td>0</td>
-<td>4</td>
+<td>3</td>
 <td>0</td>
 </tr>
 <tr>
@@ -330,7 +381,7 @@ table{border-collapse:collapse;display:block;overflow-x:auto}td,th{border-top:1p
 <tr>
 <td><code>typ:pdf anhang:lieferung</code></td>
 <td>16</td>
-<td>2</td>
+<td>3</td>
 <td>1</td>
 </tr>
 <tr>
@@ -343,14 +394,15 @@ table{border-collapse:collapse;display:block;overflow-x:auto}td,th{border-top:1p
 <td><code>NICHT anhang:lieferung</code></td>
 <td>984</td>
 <td>1</td>
-<td>0</td>
+<td>1</td>
 </tr>
 </tbody>
 </table>
-<p>Mail öffnen: Mitte 1 ms, längste 3 ms. Erneut nachsehen ohne Änderung: 0.0 s</p>
+<p>153 Vorgänge, 6189 Aussagen. Liste 2 ms, größte Akte 3 ms, Entdeckungen 12 ms, neu verknüpfen 0.4 s</p>
+<p>Mail öffnen: Mitte 0 ms, längste 3 ms. Erneut nachsehen ohne Änderung: 0.0 s</p>
 <h3 id="t1-10-000-mails-25-mb-408-anhänge">10.000 Mails (25 MB, 408 Anhänge)</h3>
-<p>Einlesen 19.8 s (505 Mails/s), Bestand 82 MB, Wortschatz 41658, höchster Speicherbedarf 162 MB.</p>
-<p>Suche während des Einlesens: Mitte 3 ms, längste 596 ms</p>
+<p>Einlesen 39.1 s (256 Mails/s), Phasen ab {'sucht': 0.0, 'liest': 0.4, 'ordnet': 20.1, 'anhaenge': 20.5, 'verknuepft aussagen': 22.7, 'verknuepft dokumente': 31.0, 'verknuepft vorgaenge': 31.4, 'verknuepft schlagwoerter': 35.7, 'fertig': 37.8}, Bestand 64 MB, Wortschatz 41658, Arbeitsspeicher Fenster 126 MB, Einlesen 180 MB</p>
+<p>Suche während des Einlesens: Mitte 1 ms, 95 % unter 46 ms, längste 55 ms (94 Suchen)</p>
 <table>
 <thead>
 <tr>
@@ -364,81 +416,82 @@ table{border-collapse:collapse;display:block;overflow-x:auto}td,th{border-top:1p
 <tr>
 <td><code>(alles)</code></td>
 <td>10000</td>
-<td>112</td>
-<td>0</td>
+<td>111</td>
+<td>1</td>
 </tr>
 <tr>
 <td><code>vertrag</code></td>
 <td>3771</td>
-<td>30</td>
-<td>3</td>
+<td>16</td>
+<td>5</td>
 </tr>
 <tr>
 <td><code>*vertrag*</code></td>
 <td>5967</td>
-<td>16</td>
-<td>3</td>
+<td>18</td>
+<td>5</td>
 </tr>
 <tr>
 <td><code>rechnugn~</code></td>
 <td>3815</td>
-<td>73</td>
-<td>3</td>
+<td>83</td>
+<td>5</td>
 </tr>
 <tr>
 <td><code>"offene frage"</code></td>
 <td>8563</td>
-<td>15</td>
-<td>4</td>
+<td>18</td>
+<td>6</td>
 </tr>
 <tr>
 <td><code>rechnung zahlung NICHT entwurf</code></td>
 <td>898</td>
-<td>20</td>
-<td>3</td>
+<td>22</td>
+<td>5</td>
 </tr>
 <tr>
 <td><code>vertrag NAHE/5 rechnung</code></td>
 <td>73</td>
-<td>13</td>
-<td>3</td>
+<td>16</td>
+<td>5</td>
 </tr>
 <tr>
 <td><code>von:adler datum:2020</code></td>
 <td>0</td>
-<td>20</td>
+<td>21</td>
 <td>0</td>
 </tr>
 <tr>
 <td><code>betrag:1000..2000</code></td>
 <td>2166</td>
-<td>15</td>
-<td>1</td>
-</tr>
-<tr>
-<td><code>typ:pdf anhang:lieferung</code></td>
-<td>150</td>
-<td>9</td>
-<td>2</td>
-</tr>
-<tr>
-<td><code>ist:gesendet hat:frage ist:unbeantwortet</code></td>
-<td>1440</td>
 <td>17</td>
 <td>0</td>
 </tr>
 <tr>
+<td><code>typ:pdf anhang:lieferung</code></td>
+<td>150</td>
+<td>12</td>
+<td>4</td>
+</tr>
+<tr>
+<td><code>ist:gesendet hat:frage ist:unbeantwortet</code></td>
+<td>1440</td>
+<td>21</td>
+<td>1</td>
+</tr>
+<tr>
 <td><code>NICHT anhang:lieferung</code></td>
 <td>9850</td>
-<td>5</td>
-<td>0</td>
+<td>7</td>
+<td>1</td>
 </tr>
 </tbody>
 </table>
-<p>Mail öffnen: Mitte 7 ms, längste 9 ms. Erneut nachsehen ohne Änderung: 0.3 s</p>
+<p>1488 Vorgänge, 63278 Aussagen. Liste 6 ms, größte Akte 11 ms, Entdeckungen 139 ms, neu verknüpfen 4.7 s</p>
+<p>Mail öffnen: Mitte 0 ms, längste 1 ms. Erneut nachsehen ohne Änderung: 0.2 s</p>
 <h3 id="t1-100-000-mails-247-mb-4060-anhänge">100.000 Mails (247 MB, 4060 Anhänge)</h3>
-<p>Einlesen 246.0 s (406 Mails/s), Bestand 795 MB, Wortschatz 142698, höchster Speicherbedarf 482 MB.</p>
-<p>Suche während des Einlesens: Mitte 2 ms, längste 5333 ms</p>
+<p>Einlesen 435.7 s (230 Mails/s), Phasen ab {'sucht': 0.0, 'liest': 0.4, 'ordnet': 230.1, 'anhaenge': 234.7, 'verknuepft aussagen': 253.9, 'verknuepft dokumente': 342.8, 'verknuepft beziehungen': 344.4, 'verknuepft vorgaenge': 353.4, 'verknuepft schlagwoerter': 405.6, 'fertig': 424.5}, Bestand 623 MB, Wortschatz 142698, Arbeitsspeicher Fenster 262 MB, Einlesen 492 MB</p>
+<p>Suche während des Einlesens: Mitte 4 ms, 95 % unter 154 ms, längste 1348 ms (1031 Suchen)</p>
 <table>
 <thead>
 <tr>
@@ -452,78 +505,79 @@ table{border-collapse:collapse;display:block;overflow-x:auto}td,th{border-top:1p
 <tr>
 <td><code>(alles)</code></td>
 <td>100000</td>
-<td>1424</td>
+<td>382</td>
 <td>1</td>
 </tr>
 <tr>
 <td><code>vertrag</code></td>
 <td>38092</td>
-<td>301</td>
-<td>3</td>
+<td>105</td>
+<td>5</td>
 </tr>
 <tr>
 <td><code>*vertrag*</code></td>
 <td>60215</td>
-<td>123</td>
-<td>3</td>
+<td>111</td>
+<td>5</td>
 </tr>
 <tr>
 <td><code>rechnugn~</code></td>
 <td>38717</td>
-<td>290</td>
-<td>3</td>
+<td>301</td>
+<td>4</td>
 </tr>
 <tr>
 <td><code>"offene frage"</code></td>
 <td>85722</td>
-<td>125</td>
-<td>4</td>
+<td>123</td>
+<td>6</td>
 </tr>
 <tr>
 <td><code>rechnung zahlung NICHT entwurf</code></td>
 <td>8831</td>
-<td>126</td>
-<td>4</td>
+<td>127</td>
+<td>5</td>
 </tr>
 <tr>
 <td><code>vertrag NAHE/5 rechnung</code></td>
 <td>896</td>
-<td>40</td>
-<td>4</td>
+<td>43</td>
+<td>6</td>
 </tr>
 <tr>
 <td><code>von:adler datum:2020</code></td>
 <td>186</td>
-<td>597</td>
-<td>2</td>
+<td>488</td>
+<td>3</td>
 </tr>
 <tr>
 <td><code>betrag:1000..2000</code></td>
 <td>21775</td>
-<td>278</td>
+<td>136</td>
 <td>1</td>
 </tr>
 <tr>
 <td><code>typ:pdf anhang:lieferung</code></td>
 <td>1457</td>
-<td>55</td>
+<td>45</td>
 <td>3</td>
 </tr>
 <tr>
 <td><code>ist:gesendet hat:frage ist:unbeantwortet</code></td>
 <td>14574</td>
-<td>917</td>
+<td>781</td>
 <td>1</td>
 </tr>
 <tr>
 <td><code>NICHT anhang:lieferung</code></td>
 <td>98543</td>
-<td>52</td>
+<td>48</td>
 <td>1</td>
 </tr>
 </tbody>
 </table>
-<p>Mail öffnen: Mitte 55 ms, längste 211 ms. Erneut nachsehen ohne Änderung: 4.7 s</p><h1 id="t2-wie-gut-erkennt-die-wissensengine">Wie gut erkennt die Wissensengine?</h1>
+<p>14677 Vorgänge, 632789 Aussagen. Liste 40 ms, größte Akte 184 ms, Entdeckungen 1664 ms, neu verknüpfen 48.7 s</p>
+<p>Mail öffnen: Mitte 1 ms, längste 4 ms. Erneut nachsehen ohne Änderung: 1.4 s</p><h1 id="t2-wie-gut-erkennt-die-wissensengine">Wie gut erkennt die Wissensengine?</h1>
 <p>Gemessen an erfundenen Mails. Die Erwartungen wurden vor der Umsetzung festgelegt (Commit <code>c96cb52</code>) und seitdem nicht geändert. Sie stehen in <code>tests/referenz/</code>.</p>
 <p><strong>Was diese Zahlen nicht sagen:</strong> Regeln und Prüfbestand stammen vom selben Entwickler. Beide Bestände sind klein (22 und 21 Mails) und sauber geschrieben. Über echte Mails sagt das nichts. Dafür ist der Praxistest da.</p>
 <h2 id="t2-zurückgehaltener-bestand-erste-auswertung">Zurückgehaltener Bestand, erste Auswertung</h2>
@@ -795,7 +849,7 @@ server.py ── schnittstelle.py            ein Aufruf = eine Funktion
 <td>Sprachmodell: laut V3 nur auf Freigabe</td>
 </tr>
 <tr>
-<td>Vorgang = zusammenhängende Teile eines Netzes, in dem nur belegte Beziehungen verbinden</td>
+<td>Vorgang = zusammenhängende Teile eines Netzes, in dem nur starke Beziehungen verbinden</td>
 <td>Eine schwache Ähnlichkeit darf nie zwei Sachen verschmelzen</td>
 <td>Gruppieren nach Ähnlichkeit</td>
 </tr>
@@ -821,39 +875,73 @@ server.py ── schnittstelle.py            ein Aufruf = eine Funktion
 <tr>
 <th>Art</th>
 <th>Grund</th>
+<th>Gewicht</th>
 <th>verbindet von selbst</th>
+<th>Status</th>
 </tr>
 </thead>
 <tbody>
 <tr>
 <td>Antwort</td>
-<td>Kennung im Kopf der Mail</td>
+<td>Kennung im Kopf der Mail; bildet das Gespräch</td>
+<td>–</td>
 <td>ja</td>
+<td>belegt</td>
 </tr>
 <tr>
-<td>Nummer</td>
-<td>gleiche kennzeichnende Nummer mit gemeinsamem Beteiligten; Nummern in mehr als 40 Gesprächen zählen nicht</td>
+<td>Nummer, beschriftet</td>
+<td>gleiche Vertrags-, Rechnungs-, Vorgangsnummer; Kundennummern nie</td>
+<td>200</td>
 <td>ja</td>
+<td>belegt</td>
+</tr>
+<tr>
+<td>Kennzeichen ohne Beschriftung</td>
+<td>gleiche Zeichenfolge mit Buchstaben und Ziffern; kurze oder fortlaufende nur unter denselben Beteiligten</td>
+<td>150</td>
+<td>ja</td>
+<td>belegt, sonst Hinweis</td>
 </tr>
 <tr>
 <td>Datei</td>
-<td>bytegleicher Anhang</td>
+<td>bytegleicher Anhang, von verschiedenen Absendern</td>
+<td>180</td>
 <td>ja</td>
+<td>belegt</td>
 </tr>
 <tr>
 <td>Fassung</td>
-<td>Dokument zu großen Teilen gleich (MinHash, dann genauer Vergleich)</td>
-<td>nur mit gemeinsamem Beteiligten</td>
+<td>Dokument ab 45 % gleich, hin- und hergeschickt zwischen denselben Beteiligten</td>
+<td>110</td>
+<td>ja</td>
+<td>ab 90 % belegt, sonst Hinweis</td>
+</tr>
+<tr>
+<td>Fassung, sonst</td>
+<td>vom selben Absender oder ohne gemeinsamen Beteiligten</td>
+<td>40 bis 60</td>
+<td>nein</td>
+<td>wie oben</td>
+</tr>
+<tr>
+<td>Betreff</td>
+<td>gleicher Betreff, gleiche Beteiligte</td>
+<td>50</td>
+<td>nein</td>
+<td>Hinweis</td>
 </tr>
 <tr>
 <td>Folge</td>
-<td>zeitlich nah und seltene gemeinsame Wörter</td>
-<td>nein, Hinweis</td>
+<td>höchstens 30 Tage auseinander, gemeinsame seltene Wörter</td>
+<td>35 bis 45</td>
+<td>nein</td>
+<td>Hinweis</td>
 </tr>
 </tbody>
 </table>
+<p>Die Grenze liegt bei 100. Was in mehr als 40 Gesprächen steht, kennzeichnet nichts.</p>
 <ol start="3">
-<li><strong>Vorgänge</strong>: Gespräche, die über belegte Beziehungen zusammenhängen. Handentscheidungen gehen vor, auch trennende.</li>
+<li><strong>Vorgänge</strong>: Gespräche, die über Beziehungen ab der Grenze zusammenhängen. Mails, die nur über einen Hinweis dazukamen, sind so gekennzeichnet. Handentscheidungen gehen vor, auch trennende.</li>
 <li><strong>Bewertung</strong>: Zusage oder Bitte gilt als erledigt, wenn eine spätere Mail die passende Tat zeigt (gesendete Datei, Zahlung, ausdrückliche Erledigung). Sonst „offen“, was nur heißt: im Bestand nicht belegt.</li>
 <li><strong>Widersprüche</strong>: verschiedene Beträge oder Tage zur selben Sache, widerrufene Zusagen, geänderte Werte zwischen Dokumentfassungen. Immer „Hinweis“, bis ein Mensch entscheidet.</li>
 </ol>
@@ -1606,6 +1694,10 @@ server.py ── schnittstelle.py            ein Aufruf = eine Funktion
 <td><code>416a81f</code>, <code>3f1ac42</code></td>
 <td>Linux-Paket, Selbsttest, Prüfablauf für beide Systeme</td>
 </tr>
+<tr>
+<td><code>7d94223</code> und folgender</td>
+<td>halber Arbeitsspeicher, Handbuch in drei Sprachen, Unterlagen</td>
+</tr>
 </tbody>
 </table>
 <h3 id="t7-übernahmematrix">Übernahmematrix</h3>
@@ -1632,10 +1724,16 @@ server.py ── schnittstelle.py            ein Aufruf = eine Funktion
 <td>ruft dasselbe Tesseract; mitliefern würde das Paket vervielfachen</td>
 </tr>
 <tr>
+<td>Datei, die sich im Browser mit Passwort öffnet</td>
+<td>MEIN-AKTENSCHRANK <code>archivwerkzeug/notfall.py</code> @0fbd678</td>
+<td>übernommen, erweitert</td>
+<td>nimmt jetzt jede Dateiart auf</td>
+</tr>
+<tr>
 <td>PDF-Bericht</td>
 <td><code>cmp-doc-pdf-bericht-ohne-bibliothek</code> (NEUBAU-MUELLER-CHECK)</td>
 <td>bewusst neu</td>
-<td>dort TypeScript im Browser; pypdfium2 ist hier schon im Paket und bettet Schriften ein</td>
+<td>dort TypeScript im Browser; pypdfium2 ist hier schon im Paket</td>
 </tr>
 <tr>
 <td>Mails zu Ereignissen</td>
@@ -1661,11 +1759,18 @@ server.py ── schnittstelle.py            ein Aufruf = eine Funktion
 <ul>
 <li><strong>Platzbedarf:</strong> Nicht das Suchverzeichnis war schuld, sondern die Tabellenart der Originale. Andere Tabellenart, längere Texte gepackt.</li>
 <li><strong>Zähe Suche beim Einlesen:</strong> Python teilt sich in einem Prozess die Rechenzeit. Einlesen läuft jetzt in einem eigenen.</li>
-<li><strong>Arbeitsspeicher der Auswertung:</strong> erst 1,2 GB bei 100.000 Mails, weil alle Aussagen gleichzeitig geladen waren. Jetzt in Portionen.</li>
+<li><strong>Arbeitsspeicher der Auswertung:</strong> erst 1,2 GB bei 100.000 Mails, weil alle Aussagen gleichzeitig geladen waren. Jetzt in Portionen, 492 MB.</li>
 <li><strong>Paketbau:</strong> Eine Aufräumregel für Linux löschte unter Windows <code>Lib/threading.py</code>, weil Windows Groß- und Kleinschreibung nicht unterscheidet. Der Selbsttest des fertigen Pakets hat es gefunden, bevor etwas ausgeliefert wurde.</li>
 <li><strong>PST:</strong> Der Baustein bricht an beschädigten Ordnern und bestimmten Anhängen ab. Solche Stellen werden übersprungen und gemeldet.</li>
-<li><strong>Erkennung:</strong> Drei Fehler zeigte erst der zurückgehaltene Bestand, siehe <code>ERKENNUNGSGUETE.md</code>.</li>
+<li>
+<p><strong>Erkennung:</strong> Drei Fehler zeigte erst der zurückgehaltene Bestand, siehe <code>ERKENNUNGSGUETE.md</code>.</p>
+</li>
+<li>
+<p><strong>Beschreibung gegen Code:</strong> Beim Gegenlesen stand in den Unterlagen, nur Belegtes verbinde Mails. Der Code verbindet auch über unbeschriftete Nummern und überarbeitete Fassungen und kennzeichnet das als Hinweis. Die Texte sind berichtigt.</p>
+</li>
 </ul>
+<h3 id="t7-prüfläufe">Prüfläufe</h3>
+<p><code>python -m pytest tests</code> (185), <code>python tests/browserlauf.py</code> (77), <code>python werkzeuge/woerter.py</code>, <code>python werkzeuge/handbuch_bauen.py</code>, <code>python werkzeuge/messen.py 1000 10000 100000</code>, GitHub-Ablauf <code>pruefen</code> auf Windows, Ubuntu und Debian 11. Ergebnisse in PRUEFBERICHT.</p>
 <h3 id="t7-zwölf-fragen-der-vorprüfung-kurz">Zwölf Fragen der Vorprüfung (kurz)</h3>
 <p>1 bis 3, 5, 6: kein Rechner, nicht betroffen. 4 und 7: Akte mit Verlauf, Zeitregler und Beleg je Aussage; Muster aus dem Atlas geprüft, nichts Passendes. 8: Referenzbestände vor der Umsetzung. 9 Zu vermeiden: Vermutung als Tatsache, stilles Verschmelzen, Knopf ohne Wirkung. 10 bis 12: siehe Matrix.</p>
 <h2 id="t7-2026-12-28-0-1-0-einlesen-suche-oberfläche">2026-12-28 – 0.1.0: Einlesen, Suche, Oberfläche</h2>
@@ -1761,5 +1866,5 @@ server.py ── schnittstelle.py            ein Aufruf = eine Funktion
 <li>Layout ging verloren, wenn direkt danach neu geladen wurde.</li>
 <li>Unter Windows verbieten Dateinamen den Doppelpunkt; die Maildir-Prüfung war darauf nicht vorbereitet.</li>
 </ul>
-<h3 id="t7-prüfläufe">Prüfläufe</h3>
+<h3 id="t7-prüfläufe_1">Prüfläufe</h3>
 <p><code>python -m pytest tests</code> (131), <code>python tests/browserlauf.py</code> (50), <code>python werkzeuge/messen.py 1000 10000 100000</code>, GitHub-Ablauf <code>pruefen</code> auf Windows und Linux. Ergebnisse in PRUEFBERICHT.</p></main></body></html>

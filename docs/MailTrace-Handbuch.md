@@ -103,7 +103,7 @@ Ein Vorgang fasst Mails zusammen, die zur selben Sache gehören, auch bei versch
 
 ![Vorgangsakte](bilder/13-vorgang.webp)
 
-**Belegt** heißt: Eine Antwortkennung, dieselbe Nummer oder dieselbe Datei verbindet die Mails. Alles Schwächere erscheint nur als **Hinweis** und verbindet von sich aus nichts. Zu jeder Verbindung steht der Grund.
+**Belegt** heißt: Eine Antwortkennung, dieselbe Nummer oder dieselbe Datei verbindet die Mails. Zwei weniger sichere Merkmale verbinden ebenfalls, sind aber als **Hinweis** gekennzeichnet: eine Nummer, die nirgends „Vertragsnummer“ oder ähnlich heißt, und eine überarbeitete Fassung desselben Dokuments, die zwischen denselben Beteiligten hin und her ging. Alles Schwächere wird dir nur vorgeschlagen. Zu jeder Verbindung steht der Grund.
 
 Die Akte zeigt:
 

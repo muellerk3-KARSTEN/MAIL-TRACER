@@ -28,7 +28,7 @@ server.py ── schnittstelle.py            ein Aufruf = eine Funktion
 | Suchverzeichnis hält Wörter, wie sie dastehen; Lockerung erst beim Suchen über den Wortschatz | Die genaue Suche bleibt genau, das Programm kann zeigen, was es mitgesucht hat | zweites Verzeichnis mit Stammformen |
 | Trefferlisten als Bitmengen, dreiwertige Logik | UND, ODER, NICHT kosten auch bei 100.000 Mails fast nichts; „ungewiss“ rechnet richtig mit | alles in einer SQL-Abfrage |
 | Regeln und Zählen statt Sprachmodell | jeder Fund nennt seine Stelle und Regel, läuft auf jedem Rechner, kostet nichts | Sprachmodell: laut V3 nur auf Freigabe |
-| Vorgang = zusammenhängende Teile eines Netzes, in dem nur belegte Beziehungen verbinden | Eine schwache Ähnlichkeit darf nie zwei Sachen verschmelzen | Gruppieren nach Ähnlichkeit |
+| Vorgang = zusammenhängende Teile eines Netzes, in dem nur starke Beziehungen verbinden | Eine schwache Ähnlichkeit darf nie zwei Sachen verschmelzen | Gruppieren nach Ähnlichkeit |
 | Korrekturen hängen am Abdruck der Mail, nicht an Nummern der Datenbank | Alles Abgeleitete darf jederzeit weggeworfen und neu berechnet werden | Korrektur am Ergebnis |
 | Passwortgeschützte Ausgabe als HTML mit Web Crypto (PBKDF2, AES-256-GCM) | öffnet sich ohne Zusatzprogramm, geprüfte Verfahren | ZIP-Verschlüsselung: Windows öffnet nur die unsichere alte Art |
 
@@ -37,15 +37,20 @@ server.py ── schnittstelle.py            ein Aufruf = eine Funktion
 1. **Aussagen** (`aussagen.py`): Text in Sätze zerlegen, je Satz höchstens eine Aussage: Zusage, Bitte, Entscheidung, Widerruf, Erledigung. Bedingtes („würden“), Berichtetes („angeblich“) und Floskeln fallen heraus. Gespeichert werden Wortlaut, Stelle und Regelname.
 2. **Beziehungen** (`wissen.py`), jede mit Art, Wert, Gewicht und Status:
 
-| Art | Grund | verbindet von selbst |
-|---|---|---|
-| Antwort | Kennung im Kopf der Mail | ja |
-| Nummer | gleiche kennzeichnende Nummer mit gemeinsamem Beteiligten; Nummern in mehr als 40 Gesprächen zählen nicht | ja |
-| Datei | bytegleicher Anhang | ja |
-| Fassung | Dokument zu großen Teilen gleich (MinHash, dann genauer Vergleich) | nur mit gemeinsamem Beteiligten |
-| Folge | zeitlich nah und seltene gemeinsame Wörter | nein, Hinweis |
+| Art | Grund | Gewicht | verbindet von selbst | Status |
+|---|---|---|---|---|
+| Antwort | Kennung im Kopf der Mail; bildet das Gespräch | – | ja | belegt |
+| Nummer, beschriftet | gleiche Vertrags-, Rechnungs-, Vorgangsnummer; Kundennummern nie | 200 | ja | belegt |
+| Kennzeichen ohne Beschriftung | gleiche Zeichenfolge mit Buchstaben und Ziffern; kurze oder fortlaufende nur unter denselben Beteiligten | 150 | ja | belegt, sonst Hinweis |
+| Datei | bytegleicher Anhang, von verschiedenen Absendern | 180 | ja | belegt |
+| Fassung | Dokument ab 45 % gleich, hin- und hergeschickt zwischen denselben Beteiligten | 110 | ja | ab 90 % belegt, sonst Hinweis |
+| Fassung, sonst | vom selben Absender oder ohne gemeinsamen Beteiligten | 40 bis 60 | nein | wie oben |
+| Betreff | gleicher Betreff, gleiche Beteiligte | 50 | nein | Hinweis |
+| Folge | höchstens 30 Tage auseinander, gemeinsame seltene Wörter | 35 bis 45 | nein | Hinweis |
 
-3. **Vorgänge**: Gespräche, die über belegte Beziehungen zusammenhängen. Handentscheidungen gehen vor, auch trennende.
+Die Grenze liegt bei 100. Was in mehr als 40 Gesprächen steht, kennzeichnet nichts.
+
+3. **Vorgänge**: Gespräche, die über Beziehungen ab der Grenze zusammenhängen. Mails, die nur über einen Hinweis dazukamen, sind so gekennzeichnet. Handentscheidungen gehen vor, auch trennende.
 4. **Bewertung**: Zusage oder Bitte gilt als erledigt, wenn eine spätere Mail die passende Tat zeigt (gesendete Datei, Zahlung, ausdrückliche Erledigung). Sonst „offen“, was nur heißt: im Bestand nicht belegt.
 5. **Widersprüche**: verschiedene Beträge oder Tage zur selben Sache, widerrufene Zusagen, geänderte Werte zwischen Dokumentfassungen. Immer „Hinweis“, bis ein Mensch entscheidet.
 
