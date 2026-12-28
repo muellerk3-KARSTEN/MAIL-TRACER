@@ -35,7 +35,7 @@ def main(teile: Path, aus: Path, linux: bool = False) -> None:
     for u in UNNOETIG_LINUX if linux else UNNOETIG:
         p = ziel / "python" / u
         shutil.rmtree(p) if p.is_dir() else p.unlink(missing_ok=True)
-    for f in [*ziel.rglob("*.pdb"), *(ziel / "python").glob("lib/*tcl*"), *(ziel / "python").glob("lib/*tk*"), *(ziel / "python").glob("lib/itcl*"), *(ziel / "python").glob("lib/thread*")]:
+    for f in [*ziel.rglob("*.pdb"), *(f for m in ("*tcl*", "*tk*", "thread*") if linux for f in (ziel / "python" / "lib").glob(m))]:   # nur Linux: unter Windows träfe „thread*“ Lib/threading.py
         shutil.rmtree(f) if f.is_dir() else f.unlink(missing_ok=True)
     pakete = ziel / "python" / ("lib/python3.13/site-packages" if linux else "Lib/site-packages")
     pakete.mkdir()
