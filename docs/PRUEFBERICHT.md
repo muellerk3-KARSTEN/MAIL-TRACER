@@ -8,7 +8,7 @@ Stand 28.12.2026. Alle Mails in den automatischen Prüfungen sind erfunden. **Mi
 |---|---|---|
 | Einlesen, Suche, Wissensengine, Bestand, Server: 185 Tests | bestanden | bestanden |
 | Bedienung im Browser: 77 Prüfungen | bestanden (Chromium, Chrome) | bestanden (Edge) |
-| Selbsttest des fertigen Pakets mit eigenem Python: 16 Punkte | bestanden (Ubuntu, dazu Debian 11 ohne Browser) | bestanden |
+| Selbsttest des fertigen Pakets mit eigenem Python: 15 Punkte | bestanden (Ubuntu, dazu Debian 11 ohne Browser) | bestanden |
 | Übersetzungen vollständig: 867 Texte in zwei Sprachen | bestanden | – |
 | Suchbeispiele der drei Handbücher ausgeführt | bestanden | – |
 | Doppelklick auf die Startdatei, Fenster ohne Adresszeile | **nicht geprüft** | **nicht geprüft** |
