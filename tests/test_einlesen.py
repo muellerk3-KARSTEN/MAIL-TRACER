@@ -1,6 +1,7 @@
 """Einlesen: Trennen, Duplikate, Herkunft, Abbruch und Wiederaufnahme, kaputte und feindliche Dateien."""
 import io
 import json
+import os
 import zipfile
 
 import pytest
@@ -60,7 +61,6 @@ def test_zweites_einlesen_aendert_nichts_und_statuswechsel_kommt_an():
     assert r["neu"] == 0 and r["unveraendert"] == 1
     f = b.probe_ordner / "INBOX"
     f.write_bytes(f.read_bytes().replace(b"X-Mozilla-Status: 0000", b"X-Mozilla-Status: 0001", 1))
-    import os
     os.utime(f, (1, 1))
     r = lies_ein(b)
     assert r["neu"] == 0 and b.wert("SELECT count(*) FROM mail WHERE gelesen=1") == 1 and b.wert("SELECT count(*) FROM fundort") == 2
@@ -137,9 +137,10 @@ def test_maildir_und_eml_und_fremde_formate():
     md = b.probe_ordner / "Maildir" / "cur"
     md.mkdir(parents=True)
     (md.parent / "new").mkdir()
-    (md / "1.host:2,FS").write_bytes(mail("gelesen", status=None))
-    (md / "2.host:2,").write_bytes(mail("neu", status=None))
-    (md / "3.host:2,T").write_bytes(mail("weg", status=None))
+    tr = ";" if os.name == "nt" else ":"          # Windows erlaubt keinen Doppelpunkt im Dateinamen
+    (md / f"1.host{tr}2,FS").write_bytes(mail("gelesen", status=None))
+    (md / f"2.host{tr}2,").write_bytes(mail("neu", status=None))
+    (md / f"3.host{tr}2,T").write_bytes(mail("weg", status=None))
     (b.probe_ordner / "archiv.pst").write_bytes(b"!BDN")
     r = lies_ein(b)
     assert finde(b, "ist:gelesen ist:markiert") == ["gelesen"] and finde(b, "ist:ungelesen") == ["neu"] and r["geloescht"] == 1
