@@ -357,7 +357,7 @@ table{border-collapse:collapse;display:block;overflow-x:auto}td,th{border-top:1p
 </table>
 <h2 id="t2-was-die-wichtigsten-prüfungen-zeigen">Was die wichtigsten Prüfungen zeigen</h2>
 <ul>
-<li><strong>Suche:</strong> 45 festgelegte Abfragen gegen bekannte Treffer. Dazu 400 zufällige, verschachtelte Abfragen an 160 Mails, verglichen mit einer zweiten, schlichten Berechnung. Treffer und ungewisse Mails stimmten jedes Mal überein. Beide Berechnungen stammen vom selben Entwickler; ein Denkfehler, der in beiden steckt, bliebe unbemerkt.</li>
+<li><strong>Suche:</strong> 44 festgelegte Abfragen gegen bekannte Treffer. Dazu 400 zufällige, verschachtelte Abfragen an 160 Mails, verglichen mit einer zweiten, schlichten Berechnung. Treffer und ungewisse Mails stimmten jedes Mal überein. Beide Berechnungen stammen vom selben Entwickler; ein Denkfehler, der in beiden steckt, bliebe unbemerkt.</li>
 <li><strong>Abbruch:</strong> Einlesen an drei Stellen hart unterbrochen und fortgesetzt. Nichts doppelt, nichts verloren.</li>
 <li><strong>Quellen:</strong> Nach dem Einlesen bytegenau unverändert.</li>
 <li><strong>Feindliches:</strong> Zip-Bombe, nachladendes XML, kaputte PDFs, Skripte und Zählpixel in HTML, Pfade in Dateinamen, Formeln in der CSV-Liste, 1.500 zufällige Eingaben ins Suchfeld.</li>
@@ -368,61 +368,271 @@ table{border-collapse:collapse;display:block;overflow-x:auto}td,th{border-top:1p
 <p>Echte Mails, sehr große Postfächer mit vielen Anhängen, Vorleseprogramme, mehrere Monitore, Windows auf ARM. Zur Trefferquote der Erkennung von Nummern, Beträgen und Fristen gibt es keine Zahl; sie braucht einen echten Bestand.</p>
 <h2 id="t2-messung">Messung</h2>
 <p>Linux, 2 Prozessorkerne, Python 3.13. Erfundene Textmails mit wenigen kleinen Anhängen, verschlüsselter Bestand. Die erste Suche nach dem Einlesen dauert länger, weil das Programm dabei seine Listen aufbaut.</p>
-<p><strong>Auffällig:</strong> Der Bestand ist bei reinen Textmails rund dreimal so groß wie die Quelle. Den Großteil macht das Suchverzeichnis mit den erkannten Angaben aus. Während des Einlesens von 100.000 Mails sind einzelne Suchen bis zu 5 Sekunden langsam, die meisten sofort da.</p>
+<p><strong>Auffällig:</strong> Der Bestand ist bei reinen Textmails rund dreimal so groß wie die Quelle. Die Ursache ist noch nicht aufgeschlüsselt. Während des Einlesens von 100.000 Mails sind einzelne Suchen bis zu 5 Sekunden langsam, die meisten sofort da.</p>
 <h3 id="t2-1-000-mails-2-mb-47-anhänge">1.000 Mails (2 MB, 47 Anhänge)</h3>
-<p>Einlesen 2.0 s (495 Mails/s), Bestand 9 MB, Wortschatz 7266, höchster Speicherbedarf 102 MB
-Suche während des Einlesens: Mitte 4 ms, längste 5 ms
-| Abfrage | Treffer | erste Suche ms | wiederholt ms |
-|---|---|---|---|
-| <code>(alles)</code> | 1000 | 11 | 1 |
-| <code>vertrag</code> | 395 | 7 | 3 |
-| <code>*vertrag*</code> | 588 | 6 | 3 |
-| <code>rechnugn~</code> | 392 | 19 | 3 |
-| <code>"offene frage"</code> | 855 | 6 | 5 |
-| <code>rechnung zahlung NICHT entwurf</code> | 101 | 8 | 4 |
-| <code>vertrag NAHE/5 rechnung</code> | 5 | 3 | 0 |
-| <code>von:adler datum:2020</code> | 0 | 4 | 0 |
-| <code>betrag:1000..2000</code> | 208 | 2 | 0 |
-| <code>typ:pdf anhang:lieferung</code> | 16 | 2 | 1 |
-| <code>ist:gesendet hat:frage ist:unbeantwortet</code> | 143 | 2 | 0 |
-| <code>NICHT anhang:lieferung</code> | 984 | 1 | 0 |
-Mail öffnen: Mitte 1 ms, längste 3 ms. Erneut nachsehen ohne Änderung: 0.0 s</p>
+<p>Einlesen 2.0 s (495 Mails/s), Bestand 9 MB, Wortschatz 7266, höchster Speicherbedarf 102 MB.</p>
+<p>Suche während des Einlesens: Mitte 4 ms, längste 5 ms</p>
+<table>
+<thead>
+<tr>
+<th>Abfrage</th>
+<th>Treffer</th>
+<th>erste Suche ms</th>
+<th>wiederholt ms</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>(alles)</code></td>
+<td>1000</td>
+<td>11</td>
+<td>1</td>
+</tr>
+<tr>
+<td><code>vertrag</code></td>
+<td>395</td>
+<td>7</td>
+<td>3</td>
+</tr>
+<tr>
+<td><code>*vertrag*</code></td>
+<td>588</td>
+<td>6</td>
+<td>3</td>
+</tr>
+<tr>
+<td><code>rechnugn~</code></td>
+<td>392</td>
+<td>19</td>
+<td>3</td>
+</tr>
+<tr>
+<td><code>"offene frage"</code></td>
+<td>855</td>
+<td>6</td>
+<td>5</td>
+</tr>
+<tr>
+<td><code>rechnung zahlung NICHT entwurf</code></td>
+<td>101</td>
+<td>8</td>
+<td>4</td>
+</tr>
+<tr>
+<td><code>vertrag NAHE/5 rechnung</code></td>
+<td>5</td>
+<td>3</td>
+<td>0</td>
+</tr>
+<tr>
+<td><code>von:adler datum:2020</code></td>
+<td>0</td>
+<td>4</td>
+<td>0</td>
+</tr>
+<tr>
+<td><code>betrag:1000..2000</code></td>
+<td>208</td>
+<td>2</td>
+<td>0</td>
+</tr>
+<tr>
+<td><code>typ:pdf anhang:lieferung</code></td>
+<td>16</td>
+<td>2</td>
+<td>1</td>
+</tr>
+<tr>
+<td><code>ist:gesendet hat:frage ist:unbeantwortet</code></td>
+<td>143</td>
+<td>2</td>
+<td>0</td>
+</tr>
+<tr>
+<td><code>NICHT anhang:lieferung</code></td>
+<td>984</td>
+<td>1</td>
+<td>0</td>
+</tr>
+</tbody>
+</table>
+<p>Mail öffnen: Mitte 1 ms, längste 3 ms. Erneut nachsehen ohne Änderung: 0.0 s</p>
 <h3 id="t2-10-000-mails-25-mb-408-anhänge">10.000 Mails (25 MB, 408 Anhänge)</h3>
-<p>Einlesen 19.8 s (505 Mails/s), Bestand 82 MB, Wortschatz 41658, höchster Speicherbedarf 162 MB
-Suche während des Einlesens: Mitte 3 ms, längste 596 ms
-| Abfrage | Treffer | erste Suche ms | wiederholt ms |
-|---|---|---|---|
-| <code>(alles)</code> | 10000 | 112 | 0 |
-| <code>vertrag</code> | 3771 | 30 | 3 |
-| <code>*vertrag*</code> | 5967 | 16 | 3 |
-| <code>rechnugn~</code> | 3815 | 73 | 3 |
-| <code>"offene frage"</code> | 8563 | 15 | 4 |
-| <code>rechnung zahlung NICHT entwurf</code> | 898 | 20 | 3 |
-| <code>vertrag NAHE/5 rechnung</code> | 73 | 13 | 3 |
-| <code>von:adler datum:2020</code> | 0 | 20 | 0 |
-| <code>betrag:1000..2000</code> | 2166 | 15 | 1 |
-| <code>typ:pdf anhang:lieferung</code> | 150 | 9 | 2 |
-| <code>ist:gesendet hat:frage ist:unbeantwortet</code> | 1440 | 17 | 0 |
-| <code>NICHT anhang:lieferung</code> | 9850 | 5 | 0 |
-Mail öffnen: Mitte 7 ms, längste 9 ms. Erneut nachsehen ohne Änderung: 0.3 s</p>
+<p>Einlesen 19.8 s (505 Mails/s), Bestand 82 MB, Wortschatz 41658, höchster Speicherbedarf 162 MB.</p>
+<p>Suche während des Einlesens: Mitte 3 ms, längste 596 ms</p>
+<table>
+<thead>
+<tr>
+<th>Abfrage</th>
+<th>Treffer</th>
+<th>erste Suche ms</th>
+<th>wiederholt ms</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>(alles)</code></td>
+<td>10000</td>
+<td>112</td>
+<td>0</td>
+</tr>
+<tr>
+<td><code>vertrag</code></td>
+<td>3771</td>
+<td>30</td>
+<td>3</td>
+</tr>
+<tr>
+<td><code>*vertrag*</code></td>
+<td>5967</td>
+<td>16</td>
+<td>3</td>
+</tr>
+<tr>
+<td><code>rechnugn~</code></td>
+<td>3815</td>
+<td>73</td>
+<td>3</td>
+</tr>
+<tr>
+<td><code>"offene frage"</code></td>
+<td>8563</td>
+<td>15</td>
+<td>4</td>
+</tr>
+<tr>
+<td><code>rechnung zahlung NICHT entwurf</code></td>
+<td>898</td>
+<td>20</td>
+<td>3</td>
+</tr>
+<tr>
+<td><code>vertrag NAHE/5 rechnung</code></td>
+<td>73</td>
+<td>13</td>
+<td>3</td>
+</tr>
+<tr>
+<td><code>von:adler datum:2020</code></td>
+<td>0</td>
+<td>20</td>
+<td>0</td>
+</tr>
+<tr>
+<td><code>betrag:1000..2000</code></td>
+<td>2166</td>
+<td>15</td>
+<td>1</td>
+</tr>
+<tr>
+<td><code>typ:pdf anhang:lieferung</code></td>
+<td>150</td>
+<td>9</td>
+<td>2</td>
+</tr>
+<tr>
+<td><code>ist:gesendet hat:frage ist:unbeantwortet</code></td>
+<td>1440</td>
+<td>17</td>
+<td>0</td>
+</tr>
+<tr>
+<td><code>NICHT anhang:lieferung</code></td>
+<td>9850</td>
+<td>5</td>
+<td>0</td>
+</tr>
+</tbody>
+</table>
+<p>Mail öffnen: Mitte 7 ms, längste 9 ms. Erneut nachsehen ohne Änderung: 0.3 s</p>
 <h3 id="t2-100-000-mails-247-mb-4060-anhänge">100.000 Mails (247 MB, 4060 Anhänge)</h3>
-<p>Einlesen 246.0 s (406 Mails/s), Bestand 795 MB, Wortschatz 142698, höchster Speicherbedarf 482 MB
-Suche während des Einlesens: Mitte 2 ms, längste 5333 ms
-| Abfrage | Treffer | erste Suche ms | wiederholt ms |
-|---|---|---|---|
-| <code>(alles)</code> | 100000 | 1424 | 1 |
-| <code>vertrag</code> | 38092 | 301 | 3 |
-| <code>*vertrag*</code> | 60215 | 123 | 3 |
-| <code>rechnugn~</code> | 38717 | 290 | 3 |
-| <code>"offene frage"</code> | 85722 | 125 | 4 |
-| <code>rechnung zahlung NICHT entwurf</code> | 8831 | 126 | 4 |
-| <code>vertrag NAHE/5 rechnung</code> | 896 | 40 | 4 |
-| <code>von:adler datum:2020</code> | 186 | 597 | 2 |
-| <code>betrag:1000..2000</code> | 21775 | 278 | 1 |
-| <code>typ:pdf anhang:lieferung</code> | 1457 | 55 | 3 |
-| <code>ist:gesendet hat:frage ist:unbeantwortet</code> | 14574 | 917 | 1 |
-| <code>NICHT anhang:lieferung</code> | 98543 | 52 | 1 |
-Mail öffnen: Mitte 55 ms, längste 211 ms. Erneut nachsehen ohne Änderung: 4.7 s</p><h1 id="t3-architektur">Architektur</h1>
+<p>Einlesen 246.0 s (406 Mails/s), Bestand 795 MB, Wortschatz 142698, höchster Speicherbedarf 482 MB.</p>
+<p>Suche während des Einlesens: Mitte 2 ms, längste 5333 ms</p>
+<table>
+<thead>
+<tr>
+<th>Abfrage</th>
+<th>Treffer</th>
+<th>erste Suche ms</th>
+<th>wiederholt ms</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>(alles)</code></td>
+<td>100000</td>
+<td>1424</td>
+<td>1</td>
+</tr>
+<tr>
+<td><code>vertrag</code></td>
+<td>38092</td>
+<td>301</td>
+<td>3</td>
+</tr>
+<tr>
+<td><code>*vertrag*</code></td>
+<td>60215</td>
+<td>123</td>
+<td>3</td>
+</tr>
+<tr>
+<td><code>rechnugn~</code></td>
+<td>38717</td>
+<td>290</td>
+<td>3</td>
+</tr>
+<tr>
+<td><code>"offene frage"</code></td>
+<td>85722</td>
+<td>125</td>
+<td>4</td>
+</tr>
+<tr>
+<td><code>rechnung zahlung NICHT entwurf</code></td>
+<td>8831</td>
+<td>126</td>
+<td>4</td>
+</tr>
+<tr>
+<td><code>vertrag NAHE/5 rechnung</code></td>
+<td>896</td>
+<td>40</td>
+<td>4</td>
+</tr>
+<tr>
+<td><code>von:adler datum:2020</code></td>
+<td>186</td>
+<td>597</td>
+<td>2</td>
+</tr>
+<tr>
+<td><code>betrag:1000..2000</code></td>
+<td>21775</td>
+<td>278</td>
+<td>1</td>
+</tr>
+<tr>
+<td><code>typ:pdf anhang:lieferung</code></td>
+<td>1457</td>
+<td>55</td>
+<td>3</td>
+</tr>
+<tr>
+<td><code>ist:gesendet hat:frage ist:unbeantwortet</code></td>
+<td>14574</td>
+<td>917</td>
+<td>1</td>
+</tr>
+<tr>
+<td><code>NICHT anhang:lieferung</code></td>
+<td>98543</td>
+<td>52</td>
+<td>1</td>
+</tr>
+</tbody>
+</table>
+<p>Mail öffnen: Mitte 55 ms, längste 211 ms. Erneut nachsehen ohne Änderung: 4.7 s</p><h1 id="t3-architektur">Architektur</h1>
 <pre><code>Fenster (Edge oder Chrome ohne Adresszeile, eigenes Profil)   ui/*.js, ohne Framework und Bauschritt
    │  HTTP nur 127.0.0.1, Schlüssel je Programmstart
 server.py ── schnittstelle.py      ein Aufruf = eine Funktion
