@@ -7,6 +7,8 @@ from __future__ import annotations
 import datetime as dt
 import re
 
+# Erhöhen, wenn sich Regeln ändern: Bestände werten ihre Texte dann einmal neu aus.
+REGELN = 2
 IBAN_LAENGE = {"DE": 22, "AT": 20, "CH": 21, "LI": 21, "LU": 20, "NL": 18, "FR": 27, "IT": 27, "ES": 24, "BE": 16, "DK": 18, "PL": 28}
 
 
@@ -51,6 +53,29 @@ def cent(zahl: str) -> int | None:
 
 def kompakt(nummer: str) -> str:
     return re.sub(r"[^0-9A-Z]", "", nummer.upper())
+
+
+# Bezeichnungen, die wie eine Nummer aussehen, auch ohne „Nr.“ davor: SC-440917, WV-88/2031, MP3307, 55120778.
+_KENN = re.compile(r"(?<![\w@./+=&#%-])(?=[\w./-]*\d)[A-Za-zÄÖÜ]{0,8}[0-9][\w]*(?:[-/.][A-Za-z0-9]+)*(?![\w@])|(?<![\w@./+=&#%-])[A-Za-zÄÖÜ]{1,8}(?:[-/][A-Za-z0-9]+)+(?![\w@])")
+_KEINE = re.compile(r"(?:iso|din|en|utf|rfc|covid|img|dsc|http|sha|md|ipv|usb|a|b|h|q|win|mp|co|vol|top|kw|str|nr|page|seite|s|p|x)[-/. ]?\d{1,5}(?:-\d{1,5})?|\d+(?:[.,]\d+)?(?:x\d+|kg|g|mm|cm|km|m|m2|qm|kwh|kw|w|v|a|gb|mb|kb|tb|px|dpi|uhr|h|min|am|pm|st|nd|rd|th|er|eur|usd|°c|c|%)|\d{1,2}[./-]\d{1,2}[./-](?:\d{2}|\d{4})|\d{4}-\d{2}-\d{2}(?:t.*)?|\d{4}[-/]\d{2,4}|\d{1,2}[-:.]\d{2}|[0-9a-f]{16,}|[a-z]+-[a-z]+|(?:img|dsc|scan|screenshot)[-_ ]?\d.*", re.I)
+_ADRESSEN = re.compile(r"\b(?:https?://|www\.)\S+|\S+@\S+|\b(?:tel|fon|phone|fax|mobil|telefon|móvil)\w*\W{0,4}[+\d][\d /().-]{5,}|(?<!\w)(?:\+|00)\d[\d /().-]{6,}|\b0\d{2,5}[ /-]\d[\d -]{3,}", re.I)
+
+
+def kennzeichen(text: str, belegt: list[tuple[int, int]]) -> list[dict]:
+    """Mögliche Kennzeichen ohne Schlüsselwort. Ob eines etwas verbindet, entscheidet erst der Vergleich im Bestand."""
+    klar = _ADRESSEN.sub(lambda m: " " * len(m[0]), text)
+    aus, gesehen = [], set()
+    for m in _KENN.finditer(klar):
+        w = m[0].rstrip(".-/")
+        n = kompakt(w)
+        ziffern = sum(c.isdigit() for c in n)
+        if n in gesehen or not 5 <= len(n) <= 30 or ziffern < 3 or (ziffern == len(n) and ziffern < 6) or _KEINE.fullmatch(w) or any(v < m.start() + len(w) and m.start() < b for v, b in belegt):
+            continue
+        gesehen.add(n)
+        aus.append({"art": "kennzeichen", "wert": w, "norm": n, "zahl": None, "waehrung": "", "von": m.start(), "bis": m.start() + len(w), "methode": "Aufbau", "sicher": 0})
+        if len(aus) >= 200:
+            break
+    return aus
 
 
 def _tag(m: re.Match, bezug: dt.date | None) -> tuple[dt.date, bool] | None:
@@ -131,4 +156,5 @@ def finde(text: str, bezug: str = "") -> list[dict]:
         if frist and frist.group().lower().startswith("bis") and re.search(r"\d{1,2}\.\d{0,4}\.?\s*$", text[max(0, m.start() - 70):m.start()][:frist.start()]):
             frist = None
         dazu("frist" if frist else "datum", m.start(), m.end(), d[0].isoformat(), "Fristwort" if frist else "Schreibweise", d[1], int(d[0].strftime("%Y%m%d")))
-    return aus[:3000]
+    aus = aus[:3000]
+    return aus + kennzeichen(text, [(f["von"], f["bis"]) for f in aus])

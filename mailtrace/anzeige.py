@@ -78,7 +78,7 @@ def nachricht_fuers_fenster(b: Bestand, id: int, begriffe: list[dict] | None = N
     m.pop("abdruck")
     m["maengel"] = json.loads(m["maengel"])
     m.pop("bezuege")
-    i = b.eins("SELECT * FROM inhalt WHERE mail=?", id)
+    i = b.inhalt(id)
     # Die Abschnitte in der Reihenfolge der Mail; gespeichert sind sie nach Art getrennt.
     rest = {a: i[a] for a in ("eigen", "zitat", "signatur")}
     m["abschnitte"] = []
@@ -86,7 +86,7 @@ def nachricht_fuers_fenster(b: Bestand, id: int, begriffe: list[dict] | None = N
         m["abschnitte"].append([art, rest[art][:laenge]])
         rest[art] = rest[art][laenge + 1:]
     m["leute"] = b.alle("SELECT rolle, name, adresse FROM adresse WHERE mail=?", id)
-    m["anhaenge_liste"] = b.alle("SELECT id, nr, name, typ, endung, groesse, eingebettet, zustand, hinweis, length(text) zeichen FROM anhang WHERE mail=? ORDER BY nr", id)
+    m["anhaenge_liste"] = b.alle("SELECT id, nr, name, typ, endung, groesse, eingebettet, zustand, hinweis, length(f_text(text)) zeichen FROM anhang WHERE mail=? ORDER BY nr", id)
     for a in m["anhaenge_liste"]:
         a["gefaehrlich"] = a["endung"] in GEFAEHRLICH or bool(re.search(r"\.(pdf|docx?|xlsx?|jpg|png|txt)\s*\.\w{2,4}$", a["name"], re.I) and a["endung"] in GEFAEHRLICH)
     m["fundorte"] = b.alle("SELECT q.name quelle, o.pfad ordner, d.pfad datei, f.stelle, f.labels, f.sha FROM fundort f JOIN ordner o ON o.id=f.ordner JOIN quelle q ON q.id=o.quelle JOIN datei d ON d.id=f.datei WHERE f.mail=? ORDER BY f.id", id)

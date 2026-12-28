@@ -37,8 +37,8 @@ _wahl = {"hat": HAT, "ist": IST}
 
 
 class AbfrageFehler(MailFehler):
-    def __init__(self, text: str, stelle: int = 0, laenge: int = 1):
-        super().__init__(text)
+    def __init__(self, text: str, stelle: int = 0, laenge: int = 1, werte=()):
+        super().__init__(text, *werte)
         self.stelle, self.laenge = stelle, laenge
 
 
@@ -58,7 +58,7 @@ def _zerlege(t: str) -> list[tuple[str, str, int]]:
                 m = re.compile(r"\S+").match(t, i)
                 art = "wort"
             else:
-                raise AbfrageFehler(f"Das Feld „{w}“ gibt es nicht. Möglich sind: {', '.join(FELDER)}. Ist ein Doppelpunkt im Text gemeint, bitte in Anführungszeichen setzen.", i, len(w))
+                raise AbfrageFehler("Das Feld „{0}“ gibt es nicht. Möglich sind: {1}. Ist ein Doppelpunkt im Text gemeint, bitte in Anführungszeichen setzen.", i, len(w), (w, ", ".join(FELDER)))
         if art != "leer":
             aus.append((art, m.group(), i))
         i = m.end()
@@ -137,7 +137,7 @@ class _Leser:
             _, w, p = self.nimm()
             name = ALIAS[w.lstrip("-").rstrip(":").lower()]
             if self.art() not in ("auf", "folge", "wort", "feld", "nahe", "und", "oder", "nicht"):
-                raise AbfrageFehler(f"Nach „{name}:“ fehlt der Wert.", p, len(w))
+                raise AbfrageFehler("Nach „{0}:“ fehlt der Wert.", p, len(w), (name,))
             if self.art() == "feld":
                 self.z[self.i] = ("wort", re.compile(r"[^\s()\"]+").match(self.text, self.stelle()).group(), self.stelle())
                 ende = self.z[self.i][2] + len(self.z[self.i][1])
@@ -151,7 +151,7 @@ class _Leser:
             raise AbfrageFehler("Hier wird eine Klammer geschlossen, die nie geöffnet wurde.", self.stelle())
         if art in ("und", "oder", "nahe"):
             _, w, p = self.nimm()
-            raise AbfrageFehler(f"Vor oder nach {w} fehlt ein Suchwort. Ist das Wort selbst gemeint, bitte „\"{w.lower()}\"“ schreiben.", p, len(w))
+            raise AbfrageFehler("Vor oder nach {0} fehlt ein Suchwort. Ist das Wort selbst gemeint, bitte in Anführungszeichen setzen.", p, len(w), (w,))
         raise AbfrageFehler("Hier fehlt ein Suchwort.", self.stelle())
 
     def blatt(self, feld):
@@ -180,11 +180,11 @@ def blatt(feld: str | None, w: str, folge: bool = False, p: int = 0) -> dict:
         x = _textblatt(w, folge, p)
         return {**x, "feld": feld} if feld else x
     if not w.strip():
-        raise AbfrageFehler(f"Nach „{feld}:“ fehlt der Wert.", p)
+        raise AbfrageFehler("Nach „{0}:“ fehlt der Wert.", p, 1, (feld,))
     if sorte in ("hat", "ist"):
         z = next((k for k, a in _wahl[sorte].items() if w.lower() == k or w.lower() in a.split()), None)
         if not z:
-            raise AbfrageFehler(f"„{feld}:{w}“ gibt es nicht. Möglich sind: {', '.join(_wahl[sorte])}.", p, len(w))
+            raise AbfrageFehler("„{0}“ gibt es nicht. Möglich sind: {1}.", p, len(w), (f"{feld}:{w}", ", ".join(_wahl[sorte])))
         return {"art": "feld", "feld": feld, "wert": z}
     if sorte in ("zeit", "geld", "groesse"):
         v, a, b = "=", w, ""
@@ -197,7 +197,7 @@ def blatt(feld: str | None, w: str, folge: bool = False, p: int = 0) -> dict:
         for t in (a, b):
             if t and pruefe(t) is None:
                 bsp = {"zeit": "datum:2024, datum:2024-06, datum:15.06.2024, datum:2024-01..2024-06, datum:heute", "geld": "betrag:1250, betrag:1.250,00, betrag:1000..2000, betrag:>=500usd", "groesse": "groesse:>5mb"}[sorte]
-                raise AbfrageFehler(f"„{t}“ ist hier nicht lesbar. Beispiele: {bsp}.", p, len(w))
+                raise AbfrageFehler("„{0}“ ist hier nicht lesbar. Beispiele: {1}.", p, len(w), (t, bsp))
         if v == ".." and not (a or b):
             raise AbfrageFehler("Der Bereich braucht mindestens einen Anfang oder ein Ende.", p, 2)
         if v == ".." and a and b and (pruefe(a)[0] > pruefe(b)[0]):
@@ -228,7 +228,7 @@ def _textblatt(w, folge, p):
     if "*" in kern:
         raise AbfrageFehler("Der Stern geht nur am Anfang oder Ende eines Worts.", p, len(w))
     if not zerlege(kern):
-        raise AbfrageFehler(f"„{w}“ enthält kein Wort und keine Zahl.", p, len(w))
+        raise AbfrageFehler("„{0}“ enthält kein Wort und keine Zahl.", p, len(w), (w,))
     if modus == "teil" and len(kern) < 3:
         raise AbfrageFehler("Ein Wortteil braucht mindestens drei Zeichen.", p, len(w))
     if modus == "anfang" and len(kern) < 2:
@@ -291,7 +291,7 @@ def pruefe(x) -> dict | None:
     text = schreibe(x)
     y = lies(text)
     if y is None or y["art"] in ("und", "oder", "nicht") and a not in ("und", "oder", "nicht"):
-        raise AbfrageFehler(f"„{text}“ ist als einzelne Bedingung nicht möglich. Mehrere Wörter bitte als Wortfolge oder einzeln eingeben.")
+        raise AbfrageFehler("„{0}“ ist als einzelne Bedingung nicht möglich. Mehrere Wörter bitte als Wortfolge oder einzeln eingeben.", werte=(text,))
     return y
 
 

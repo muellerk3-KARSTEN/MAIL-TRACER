@@ -15,8 +15,8 @@ import time
 import uuid
 from pathlib import Path
 
-from . import MailFehler, auslesen, erkennung, nachricht, quellen
-from .speicher import Bestand, jetzt
+from . import MailFehler, auslesen, erkennung, nachricht, outlook, quellen, satz
+from .speicher import Bestand, jetzt, packe
 
 log = logging.getLogger("mailtrace")
 BUENDEL, SEKUNDEN = 400, 2.0
@@ -29,14 +29,17 @@ class Lauf:
     def __init__(self, b: Bestand):
         self.b, self.halt, self.kennung = b, False, uuid.uuid4().hex[:12]
         self.phase, self.menge, self.von, self.jetzt = "sucht", 0, 0, ""
-        self.zahl = {"neu": 0, "doppelt": 0, "unveraendert": 0, "geloescht": 0, "fehler": 0, "anhaenge": 0, "dateien": 0}
+        self.zahl = {"neu": 0, "doppelt": 0, "unveraendert": 0, "geloescht": 0, "fehler": 0, "anhaenge": 0, "dateien": 0, "gesperrt": 0, "bewegt": 0}
         self.fremd: list[dict] = []
 
     def abbrechen(self):
         self.halt = True
 
+    def zustand(self) -> dict:
+        return {"phase": self.phase, "menge": self.menge, "von": self.von, "jetzt": self.jetzt, "zahl": self.zahl, "stand": self.b.stand}
+
     # ------------------------------------------------ Quelle
-    def quelle(self, pfad: str, name: str = "") -> dict:
+    def quelle(self, pfad: str, name: str = "", abschliessen: bool = True) -> dict | None:
         wurzel = Path(pfad)
         if not wurzel.exists():
             raise MailFehler("Diesen Ordner oder diese Datei gibt es nicht. Ist der Datenträger angeschlossen?")
@@ -45,8 +48,8 @@ class Lauf:
         funde, self.fremd = quellen.untersuche(wurzel)
         if not funde:
             if self.fremd:
-                raise MailFehler(f"Hier liegen nur Dateien, die MailTrace noch nicht lesen kann: {self.fremd[0]['art']}.")
-            raise MailFehler("Hier wurden keine E-Mails gefunden. Lesbar sind Thunderbird-Ordner, MBOX, EML und Maildir.")
+                raise MailFehler("Hier liegen nur Dateien, die MailTrace noch nicht lesen kann: {0}.", self.fremd[0]["art"])
+            raise MailFehler("Hier wurden keine E-Mails gefunden. Lesbar sind Thunderbird-Ordner, MBOX, EML, Maildir und Outlook-Dateien (PST, OST, MSG).")
         q = self._quelle_id(str(wurzel), name or wurzel.name, "ordner")
         ordner, bekannt = {}, {z[0]: z[1:] for z in self.b.zeilen("SELECT pfad, id, groesse, zeit, fertig, stelle, lauf FROM datei WHERE quelle=?", q)}
         self.phase, self.von, self.b.im_lauf = "liest", 0, True
@@ -68,7 +71,7 @@ class Lauf:
             self._datei(q, ordner[f["ordner"]], f, st, alt)
         self._buendel_ende()
         self.b.tue("UPDATE quelle SET zuletzt=? WHERE id=?", jetzt(), q)
-        return self.abschluss()
+        return self.abschluss() if abschliessen else None
 
     def abgelegt(self, name: str, daten: bytes) -> None:
         """Eine ins Fenster gezogene Datei (EML oder MBOX). Danach abschluss() aufrufen."""
@@ -77,7 +80,7 @@ class Lauf:
         o = self._ordner_id(q, "Hineingezogen")
         pfad = "ablage:" + hashlib.sha256(daten).hexdigest()
         if name.rsplit(".", 1)[-1].lower() in quellen.FREMD:
-            raise MailFehler(f"{name}: {quellen.FREMD[name.rsplit('.', 1)[-1].lower()]} kann MailTrace noch nicht lesen.")
+            raise MailFehler("Hier liegen nur Dateien, die MailTrace noch nicht lesen kann: {0}.", quellen.FREMD[name.rsplit(".", 1)[-1].lower()])
         with self.b.vorgang() as db:
             db.execute("INSERT OR IGNORE INTO datei(quelle, ordner, pfad, art, groesse) VALUES(?,?,?,?,?)", (q, o, pfad, "ablage", len(daten)))
             did = db.execute("SELECT id FROM datei WHERE pfad=?", (pfad,)).fetchone()[0]
@@ -143,6 +146,10 @@ class Lauf:
                             self._buendel_ende()
                             if self.halt:
                                 return
+                elif f["art"] in ("pst", "msg"):
+                    self._outlook(q, f, did, pfad)
+                    if self.halt:
+                        return
                 else:
                     roh = strom.read(quellen.MAX_MAIL + 1)
                     self._nachricht(db, o, did, pfad, 0, roh if len(roh) <= quellen.MAX_MAIL else None, quellen.maildir_zustand(Path(pfad).name) if f["art"] == "maildir" else None)
@@ -151,17 +158,49 @@ class Lauf:
             db = self._buendel_anfang()
             text = fehler.strerror if isinstance(fehler, OSError) and fehler.strerror else str(fehler)
             db.execute("UPDATE datei SET fehler=? WHERE id=?", (text, did))
-            self._problem(db, pfad, 0, "datei", f"Diese Datei ließ sich nicht vollständig lesen: {text}")
+            self._problem(db, pfad, 0, "datei", satz("Diese Datei ließ sich nicht vollständig lesen: {0}", text))
             return
         finally:
             self.menge = anfang + st.st_size if not self.halt else self.menge
         db = self._buendel_anfang()
+        nach = Path(pfad).stat() if Path(pfad).exists() else None
+        if not nach or nach.st_size != st.st_size or abs(nach.st_mtime - st.st_mtime) >= 0.001:
+            # Thunderbird hat währenddessen geschrieben. Gelesenes bleibt, die Datei gilt aber nicht als fertig.
+            self.zahl["bewegt"] += 1
+            db.execute("UPDATE datei SET fertig=0, stelle=0, groesse=-1 WHERE id=?", (did,))
+            self._problem(db, pfad, 0, "bewegt", "Diese Datei hat sich beim Lesen verändert, vermutlich durch das laufende Mailprogramm. Bitte später noch einmal nach neuen Mails sehen.")
+            return
         # Erst jetzt, da die Datei ganz gelesen ist, gelten die alten Fundorte darin als überholt.
         db.execute("DELETE FROM fundort WHERE datei=? AND lauf<>?", (did, lauf))
         db.execute("UPDATE datei SET fertig=1, stelle=? WHERE id=?", (st.st_size, did))
         self.zahl["dateien"] += 1
         if self._zaehler >= BUENDEL or time.monotonic() - self._seit > SEKUNDEN:
             self._buendel_ende()
+
+    def _outlook(self, q: int, f: dict, did: int, pfad: str) -> None:
+        """PST-Dateien lassen sich nicht mitten im Lesen fortsetzen. Nach einem Abbruch beginnt die Datei von vorn; schon Vorhandenes wird erkannt."""
+        ordner, unlesbar = {}, 0
+        for n, m in enumerate(outlook.lies_datei(Path(pfad), f["art"])):
+            if m["keine_mail"]:
+                if f["art"] == "msg":
+                    self._problem(self._buendel_anfang(), pfad, 0, "outlook", "Diese Outlook-Datei enthält keine Mail, sondern zum Beispiel einen Termin, Kontakt oder eine Aufgabe.")
+                continue
+            unlesbar += not m["lesbar"]
+            name = "/".join(filter(None, (f["ordner"], m["ordner"])))
+            if name not in ordner:
+                ordner[name] = self._ordner_id(q, name)
+            if m["lesbar"]:
+                z = {"gelesen": bool(m["gelesen"]) if f["art"] == "pst" else None, "markiert": None, "geloescht": False, "labels": []}
+                self._nachricht(self._buendel_anfang(), ordner[name], did, pfad, n, m["roh"], z)
+                self._zaehler += 1
+            self.jetzt = name
+            if self._zaehler >= BUENDEL or time.monotonic() - self._seit > SEKUNDEN:
+                self._buendel_ende()
+                self._buendel_anfang()
+            if self.halt:
+                return
+        if unlesbar:
+            self._problem(self._buendel_anfang(), pfad, 0, "outlook", satz("{0} Nachrichten in dieser Outlook-Datei ließen sich nicht lesen.", unlesbar))
 
     @staticmethod
     def _zeilenanfang(strom, stelle: int, groesse: int) -> int:
@@ -190,6 +229,9 @@ class Lauf:
             self.zahl["geloescht"] += 1
             return
         sha = hashlib.sha256(rein).hexdigest()
+        if db.execute("SELECT 1 FROM gesperrt WHERE sha=?", (sha,)).fetchone():
+            self.zahl["gesperrt"] += 1
+            return
         treffer = db.execute("SELECT id FROM mail WHERE sha=?", (sha,)).fetchone() or db.execute("SELECT mail FROM fundort WHERE sha=? LIMIT 1", (sha,)).fetchone()
         if treffer:
             mid = treffer[0]
@@ -198,7 +240,7 @@ class Lauf:
                 n = nachricht.lies(rein)
             except Exception as fehler:
                 if rein.strip():
-                    self._problem(db, name, stelle, "nachricht", f"Eine Nachricht ließ sich nicht lesen: {fehler if isinstance(fehler, ValueError) else type(fehler).__name__}")
+                    self._problem(db, name, stelle, "nachricht", satz("Eine Nachricht ließ sich nicht lesen: {0}", type(fehler).__name__))
                 return
             gleich = db.execute("SELECT id FROM mail WHERE abdruck=?", (n["abdruck"],)).fetchone()
             self.b.lege_original_ab(sha, rein)
@@ -213,7 +255,7 @@ class Lauf:
                          "VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
                          (n["abdruck"], sha, n["mid"], n["antwort_auf"], json.dumps(n["bezuege"]), n["betreff"], n["thema"], n["von_name"], n["von"], n["domain"], n["gesendet"], n["zone"], n["empfangen"], n["groesse"],
                           n["liste"], n["frage"], sum(not a["eingebettet"] for a in n["anhaenge"]), sum(not a["eingebettet"] for a in n["anhaenge"]), n["vorschau"], json.dumps(n["maengel"]), jetzt())).lastrowid
-        db.execute("INSERT INTO inhalt VALUES(?,?,?,?,?)", (mid, n["eigen"], n["zitat"], n["signatur"], json.dumps([[a, len(t)] for a, t in n["abschnitte"]])))
+        db.execute("INSERT INTO inhalt VALUES(?,?,?,?,?)", (mid, packe(n["eigen"]), packe(n["zitat"]), packe(n["signatur"]), json.dumps([[a, len(t)] for a, t in n["abschnitte"]])))
         leute = [("von", n["von_name"], n["von"]), *n["empfaenger"]]
         db.executemany("INSERT INTO adresse VALUES(?,?,?,?,?)", [(mid, r, nm, a, a.rsplit("@", 1)[-1] if a else "") for r, nm, a in leute])
         db.executemany("INSERT INTO anhang(mail, nr, name, typ, endung, groesse, sha, eingebettet) VALUES(?,?,?,?,?,?,?,?)",
@@ -231,6 +273,10 @@ class Lauf:
             self.phase = "ordnet"
             nachfuehren(self.b)
             self._anhaenge()
+            if not self.halt:
+                from . import wissen
+                self.phase, self.menge, self.von, self.jetzt = "verknuepft", 0, 0, ""
+                wissen.berechne(self.b, self)
         finally:
             self.b.im_lauf = False
         self.phase = "fertig"
@@ -250,7 +296,7 @@ class Lauf:
                 baum, ergebnis = None, []
                 for aid, _, nr, endung, typ, sha, name in teile:
                     self.jetzt = name
-                    r = self.b.zeilen("SELECT zustand, hinweis, text FROM anhang WHERE sha=? AND endung=? AND zustand<>'offen' LIMIT 1", sha, endung)
+                    r = self.b.zeilen("SELECT zustand, hinweis, f_text(text) FROM anhang WHERE sha=? AND endung=? AND zustand<>'offen' LIMIT 1", sha, endung)
                     if r:
                         r = r[0]
                     elif not auslesen.art(endung, typ) or auslesen.art(endung, typ) == "bild":
@@ -266,7 +312,7 @@ class Lauf:
                 # still: Während des Lesens bleiben Suchergebnisse stehen; nach jedem Block werden sie einmal aufgefrischt.
                 with self.b.vorgang(still=self.menge % 200 > len(teile)) as db:
                     for aid, name, (zustand, hinweis, text) in ergebnis:
-                        db.execute("UPDATE anhang SET zustand=?, hinweis=?, text=? WHERE id=?", (zustand, hinweis, text, aid))
+                        db.execute("UPDATE anhang SET zustand=?, hinweis=?, text=? WHERE id=?", (zustand, hinweis, packe(text), aid))
                         if text:
                             _funde(db, mail, "anhang", text, gesendet, aid)
                     db.execute(f"UPDATE mail SET offen=(SELECT count(*) FROM anhang WHERE mail=? AND eingebettet=0 AND zustand IN {UNGELESEN}) WHERE id=?", (mail, mail))
@@ -289,9 +335,9 @@ def _funde(db, mail: int, feld: str, text: str, gesendet: str, anhang: int = 0) 
 
 def verzeichne(db, mail: int) -> None:
     """Schreibt den Eintrag im Suchverzeichnis neu, mit den Texten der Anhänge."""
-    m = db.execute("SELECT m.betreff, i.eigen, i.zitat, i.signatur FROM mail m JOIN inhalt i ON i.mail=m.id WHERE m.id=?", (mail,)).fetchone()
+    m = db.execute("SELECT m.betreff, f_text(i.eigen), f_text(i.zitat), f_text(i.signatur) FROM mail m JOIN inhalt i ON i.mail=m.id WHERE m.id=?", (mail,)).fetchone()
     leute = db.execute("SELECT rolle, name, adresse FROM adresse WHERE mail=?", (mail,)).fetchall()
-    anh = db.execute("SELECT name, text FROM anhang WHERE mail=?", (mail,)).fetchall()
+    anh = db.execute("SELECT name, f_text(text) FROM anhang WHERE mail=?", (mail,)).fetchall()
     db.execute("DELETE FROM volltext WHERE rowid=?", (mail,))
     db.execute("INSERT INTO volltext(rowid, betreff, eigen, zitat, signatur, personen, dateiname, anhang) VALUES(?,?,?,?,?,?,?,?)",
                (mail, *m, _personen(leute), "\n".join(a[0] for a in anh), "\n".join(a[1] for a in anh)))
@@ -358,3 +404,95 @@ def adressvorschlag(b: Bestand) -> list[dict]:
     """Welche Adressen gehören vermutlich mir? Absender aus „Gesendet“-Ordnern und Empfänger im Posteingang."""
     return b.alle("SELECT adresse, sum(n) anzahl FROM (SELECT m.von adresse, count(*)*5 n FROM mail m JOIN fundort f ON f.mail=m.id JOIN ordner o ON o.id=f.ordner WHERE o.rolle='gesendet' AND m.von<>'' GROUP BY 1 "
                   "UNION ALL SELECT a.adresse, count(*) FROM adresse a JOIN fundort f ON f.mail=a.mail JOIN ordner o ON o.id=f.ordner WHERE o.rolle='eingang' AND a.rolle='an' AND a.adresse<>'' GROUP BY 1) GROUP BY 1 ORDER BY 2 DESC LIMIT 12")
+
+
+# ---------------------------------------------------------------- Entfernen und neu aufbauen
+JE_MAIL = ("inhalt", "adresse", "anhang", "fund", "fundort", "aussage", "vorgang_mail")
+
+
+def betroffen(b: Bestand, quelle: int | None = None, mails: list[int] | None = None) -> dict:
+    """Was beim Entfernen verschwindet und was bleibt. Ändert nichts."""
+    if quelle:
+        # Entfernt wird nur, was in keiner anderen Quelle liegt.
+        alle = {z[0] for z in b.zeilen("SELECT DISTINCT f.mail FROM fundort f JOIN ordner o ON o.id=f.ordner WHERE o.quelle=?", quelle)}
+        sonst = {z[0] for z in b.zeilen("SELECT DISTINCT f.mail FROM fundort f JOIN ordner o ON o.id=f.ordner WHERE o.quelle<>?", quelle)}
+        return {"mails": sorted(alle - sonst), "bleiben": len(alle & sonst)}
+    da = {z[0] for z in b.zeilen("SELECT id FROM mail")}
+    return {"mails": sorted(da & set(mails or [])), "bleiben": 0}
+
+
+def entferne(lauf: Lauf, quelle: int | None = None, mails: list[int] | None = None) -> dict:
+    """Löscht aus dem Bestand, nie aus der Quelle. Einzeln Entferntes wird gemerkt, damit es nicht wiederkommt."""
+    b = lauf.b
+    weg = betroffen(b, quelle, mails)
+    ids = weg["mails"]
+    lauf.phase, lauf.von = "entfernt", len(ids)
+    with b.vorgang() as db:
+        db.execute("CREATE TEMP TABLE weg(id INTEGER PRIMARY KEY)")
+        try:
+            db.executemany("INSERT INTO weg VALUES(?)", [(i,) for i in ids])
+            if quelle:
+                db.execute("DELETE FROM fundort WHERE ordner IN (SELECT id FROM ordner WHERE quelle=?)", (quelle,))
+                db.execute("DELETE FROM datei WHERE quelle=?", (quelle,))
+                db.execute("DELETE FROM ordner WHERE quelle=?", (quelle,))
+                db.execute("DELETE FROM quelle WHERE id=?", (quelle,))
+            else:
+                db.execute("INSERT OR IGNORE INTO gesperrt SELECT sha, ? FROM mail WHERE id IN (SELECT id FROM weg) UNION SELECT sha, ? FROM fundort WHERE mail IN (SELECT id FROM weg)", (jetzt(), jetzt()))
+            db.execute("DELETE FROM korrektur WHERE a IN (SELECT abdruck FROM mail JOIN weg USING(id)) OR b IN (SELECT abdruck FROM mail JOIN weg USING(id))")
+            db.execute("DELETE FROM notiz WHERE ziel IN (SELECT abdruck FROM mail JOIN weg USING(id))")
+            for t in JE_MAIL:
+                db.execute(f"DELETE FROM {t} WHERE mail IN (SELECT id FROM weg)")
+            for t in ("beziehung", "widerspruch"):
+                db.execute(f"DELETE FROM {t} WHERE a IN (SELECT id FROM weg) OR b IN (SELECT id FROM weg)")
+            db.execute("DELETE FROM volltext WHERE rowid IN (SELECT id FROM weg)")
+            db.execute("DELETE FROM mail WHERE id IN (SELECT id FROM weg)")
+            db.execute("DELETE FROM original WHERE sha NOT IN (SELECT sha FROM mail) AND sha NOT IN (SELECT sha FROM fundort)")
+            db.execute("DELETE FROM dokument WHERE sha NOT IN (SELECT sha FROM anhang)")
+            # SQLite vergibt frei gewordene Nummern am Ende neu.
+            db.execute("UPDATE einstellung SET wert=min(CAST(wert AS INTEGER), (SELECT coalesce(max(id),0) FROM mail)) WHERE id IN ('aussagen_bis','schlagwort_bis')")
+            # Gelöschte Wörter stünden sonst noch im Verzeichnis.
+            db.execute("INSERT INTO volltext(volltext) VALUES('optimize')")
+            db.execute("DELETE FROM wort WHERE wort NOT IN (SELECT term FROM wortschatz)")
+        finally:
+            db.execute("DROP TABLE weg")
+    lauf.menge = len(ids)
+    lauf.zahl["entfernt"] = len(ids)
+    erg = lauf.abschluss()
+    aufraeumen(b)
+    return {**erg, "entfernt": len(ids), "bleiben": weg["bleiben"]}
+
+
+def aufraeumen(b: Bestand) -> None:
+    """Gibt frei gewordenen Platz an die Festplatte zurück. Gelingt es gerade nicht, holt es der nächste Lauf nach."""
+    frei, seiten = b.wert("PRAGMA freelist_count"), b.wert("PRAGMA page_count")
+    try:
+        with b.schreibsperre:
+            if frei > 0.1 * seiten:
+                b.db.execute("VACUUM")
+            b.db.execute("PRAGMA wal_checkpoint(TRUNCATE)")
+    except Exception as f:
+        log.warning("Aufräumen: %s", type(f).__name__)
+
+
+def baue_neu(lauf: Lauf) -> dict:
+    """Suchverzeichnis, erkannte Nummern und Wortschatz neu aus den gespeicherten Texten. Originale und Korrekturen bleiben."""
+    b = lauf.b
+    ids = [z[0] for z in b.zeilen("SELECT id FROM mail ORDER BY id")]
+    lauf.phase, lauf.von = "baut", len(ids)
+    with b.vorgang() as db:
+        db.execute("INSERT INTO volltext(volltext) VALUES('delete-all')")
+        for t in ("fund", "wort", "dokument", "aussage", "schlagwort"):
+            db.execute(f"DELETE FROM {t}")
+        db.execute("DELETE FROM einstellung WHERE id IN ('aussagen_bis','schlagwort_bis')")
+        for n, i in enumerate(ids):
+            m = db.execute("SELECT betreff, gesendet FROM mail WHERE id=?", (i,)).fetchone()
+            t = db.execute("SELECT f_text(eigen), f_text(zitat), f_text(signatur) FROM inhalt WHERE mail=?", (i,)).fetchone()
+            for feld, text in zip(("betreff", "eigen", "zitat", "signatur"), (m[0], *t)):
+                _funde(db, i, feld, text, m[1])
+            for aid, text in db.execute("SELECT id, f_text(text) FROM anhang WHERE mail=?", (i,)).fetchall():
+                if text:
+                    _funde(db, i, "anhang", text, m[1], aid)
+            verzeichne(db, i)
+            lauf.menge = n + 1
+        _wortschatz(db)
+    return lauf.abschluss()

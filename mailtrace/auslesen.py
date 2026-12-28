@@ -17,6 +17,8 @@ import threading
 import zipfile
 from pathlib import Path
 
+from . import satz
+
 MAX_DATEI, MAX_ENTPACKT, MAX_TEXT, ZEIT = 60 * 2**20, 80 * 2**20, 1_500_000, 40
 OFFICE = {"docx", "docm", "dotx", "xlsx", "xlsm", "xltx", "pptx", "pptm", "ppsx", "odt", "ods", "odp"}
 KLARTEXT = {"txt", "csv", "tsv", "md", "log", "ics", "vcf", "xml", "json", "ini", "yaml", "yml", "srt", "tex"}
@@ -70,7 +72,7 @@ def _pdf(d: bytes) -> tuple[str, str, str]:
     if leer == n:
         return "ohne_text", "Eingescannt: Das PDF enthält nur Bilder. Dafür ist Texterkennung nötig.", ""
     if leer:
-        return "teilweise", f"{leer} von {n} Seiten enthalten keinen Text (vermutlich eingescannt).", text
+        return "teilweise", satz("{0} von {1} Seiten enthalten keinen Text (vermutlich eingescannt).", leer, n), text
     return "gelesen", "", text
 
 
@@ -143,6 +145,15 @@ def _office(d: bytes, endung: str) -> tuple[str, str, str]:
     return "gelesen", "", "\n".join(aus)
 
 
+def rtf_text(d: bytes) -> str:
+    r = d.decode("cp1252", "replace")
+    r = re.sub(r"\{\\\*?\\?(?:fonttbl|colortbl|stylesheet|info|pict|generator)[^{}]*(?:\{[^{}]*\}[^{}]*)*\}", "", r)
+    r = re.sub(r"\{\\\*\\[^{}]*\}", "", r)
+    r = re.sub(r"\\'([0-9a-fA-F]{2})", lambda m: bytes([int(m[1], 16)]).decode("cp1252", "replace"), r)
+    r = re.sub(r"\\u(-?\d+)\s?\??", lambda m: chr(int(m[1]) % 65536), r)
+    return re.sub(r"\\[a-z]+-?\d* ?|[{}]", "", re.sub(r"\\(?:par|line)\b ?", "\n", re.sub(r"[\r\n]+", "", r))).strip()
+
+
 def lies(d: bytes, endung: str, typ: str) -> tuple[str, str, str]:
     """(Zustand, Hinweis, Text)"""
     from . import nachricht
@@ -165,11 +176,7 @@ def lies(d: bytes, endung: str, typ: str) -> tuple[str, str, str]:
             n = nachricht.lies(d)
             z, h, t = "gelesen", "", "\n".join([n["betreff"], n["von_name"] + " " + n["von"], *(x[1] for x in n["abschnitte"])])
         elif a == "rtf":
-            r = d.decode("cp1252", "replace")
-            r = re.sub(r"\{\\\*?\\?(?:fonttbl|colortbl|stylesheet|info|pict|generator)[^{}]*(?:\{[^{}]*\}[^{}]*)*\}", "", r)
-            r = re.sub(r"\\'([0-9a-fA-F]{2})", lambda m: bytes([int(m[1], 16)]).decode("cp1252", "replace"), r)
-            r = re.sub(r"\\u(-?\d+)\s?\??", lambda m: chr(int(m[1]) % 65536), r)
-            z, h, t = "gelesen", "", re.sub(r"\\[a-z]+-?\d* ?|[{}]", "", re.sub(r"\\(?:par|line)\b ?", "\n", r))
+            z, h, t = "gelesen", "", rtf_text(d)
         elif a == "html":
             z, h, t = "gelesen", "", nachricht.html_zu_text(nachricht._dekodiere(d, None))[0]
         else:
@@ -179,7 +186,7 @@ def lies(d: bytes, endung: str, typ: str) -> tuple[str, str, str]:
     except OverflowError:
         return "fehler", "Die Datei bläht sich beim Entpacken auf und wurde deshalb nicht gelesen.", ""
     except Exception as f:
-        return "fehler", f"Die Datei ist beschädigt oder ungewöhnlich aufgebaut ({type(f).__name__}).", ""
+        return "fehler", satz("Die Datei ist beschädigt oder ungewöhnlich aufgebaut ({0}).", type(f).__name__), ""
     t = nachricht.sauber(t.replace("\f", "\n")).strip()
     if z == "gelesen" and not t:
         return "ohne_text", "Das Dokument enthält keinen Text.", ""

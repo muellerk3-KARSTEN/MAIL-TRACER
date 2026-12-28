@@ -141,10 +141,10 @@ def test_maildir_und_eml_und_fremde_formate():
     (md / f"1.host{tr}2,FS").write_bytes(mail("gelesen", status=None))
     (md / f"2.host{tr}2,").write_bytes(mail("neu", status=None))
     (md / f"3.host{tr}2,T").write_bytes(mail("weg", status=None))
-    (b.probe_ordner / "archiv.pst").write_bytes(b"!BDN")
+    (b.probe_ordner / "alt.dbx").write_bytes(b"\xcf\xad")
     r = lies_ein(b)
     assert finde(b, "ist:gelesen ist:markiert") == ["gelesen"] and finde(b, "ist:ungelesen") == ["neu"] and r["geloescht"] == 1
-    assert r["fremd_anzahl"] == 1 and "PST" in r["fremd"][0]["art"]
+    assert r["fremd_anzahl"] == 1 and "DBX" in r["fremd"][0]["art"]
 
 
 def test_gmail_takeout_labels_ohne_vervielfachung():

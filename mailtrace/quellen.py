@@ -1,6 +1,7 @@
 """Wo Mails liegen und wie man sie der Reihe nach herausliest. Quellen werden nur gelesen, nie verändert.
 
-Unterstützt: Thunderbird (MBOX und Maildir), MBOX-Dateien (auch Google Takeout), EML-Dateien, Maildir.
+Unterstützt: Thunderbird (MBOX und Maildir), MBOX-Dateien (auch Google Takeout), EML-Dateien, Maildir,
+in Erprobung Outlook-Dateien (PST, OST, MSG, siehe outlook.py).
 """
 from __future__ import annotations
 
@@ -11,7 +12,8 @@ from pathlib import Path
 from typing import BinaryIO, Iterator
 
 MAX_MAIL = 250 * 2**20
-FREMD = {"pst": "Outlook-Datendatei (PST)", "ost": "Outlook-Zwischenspeicher (OST)", "msg": "Outlook-Nachricht (MSG)", "dbx": "Outlook Express (DBX)", "olm": "Outlook für Mac (OLM)"}
+FREMD = {"dbx": "Outlook Express (DBX)", "olm": "Outlook für Mac (OLM)"}
+OUTLOOK = {"pst": "pst", "ost": "pst", "msg": "msg"}
 _TRENNER = re.compile(rb"(?:\n\r?\n|\n(?=From - ))From [^\r\n]{0,400}\r?\n(?=[!-9;-~]{1,80}:|>From )")
 _ANFANG = re.compile(rb"\s*From [^\r\n]{0,400}\r?\n")
 ROLLEN = [("eingang", r"inbox|posteingang|eingang|bandeja de entrada"), ("gesendet", r"sent|sent[ -](?:mail|items|messages)|gesendet|gesendete (?:elemente|objekte|nachrichten)|enviados?|elementos enviados"),
@@ -103,6 +105,8 @@ def untersuche(wurzel: Path) -> tuple[list[dict], list[dict]]:
             fremd.append({"pfad": str(wurzel), "art": FREMD[e]})
         elif e == "eml":
             funde.append({"pfad": wurzel, "ordner": wurzel.parent.name, "art": "eml"})
+        elif e in OUTLOOK:
+            funde.append({"pfad": wurzel, "ordner": wurzel.stem if e != "msg" else wurzel.parent.name, "art": OUTLOOK[e]})
         elif ist_mbox(wurzel):
             funde.append({"pfad": wurzel, "ordner": mutf7(wurzel.stem if e in ("mbox", "mbx") else wurzel.name), "art": "mbox"})
         return funde, fremd
@@ -121,6 +125,8 @@ def untersuche(wurzel: Path) -> tuple[list[dict], list[dict]]:
                 fremd.append({"pfad": str(q), "art": FREMD[e]})
             elif e == "eml":
                 funde.append({"pfad": q, "ordner": rel or wurzel.name, "art": "eml"})
+            elif e in OUTLOOK:
+                funde.append({"pfad": q, "ordner": rel or wurzel.name if e == "msg" else f"{rel}/{q.stem}" if rel else q.stem, "art": OUTLOOK[e]})
             elif e in ("msf", "dat", "json", "sqlite", "html", "js", "txt", "log", "ini", "wdseml", "db") or q.is_symlink():
                 continue
             elif (e in ("", "mbox", "mbx") or (p / (d + ".msf")).exists() or p.name.endswith(".sbd")) and ist_mbox(q):

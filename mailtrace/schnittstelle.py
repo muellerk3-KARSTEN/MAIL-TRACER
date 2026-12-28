@@ -1,11 +1,13 @@
 """Alles, was das Fenster aufrufen kann. Eine Funktion je Aufruf; der Server prüft Zugang und Größe."""
 from __future__ import annotations
 
+import contextlib
 import csv
 import io
 import os
 import re
 import string
+import threading
 import uuid
 from pathlib import Path
 
@@ -128,16 +130,14 @@ def ordnerwahl(app, d):
 def einlesen_starten(app, d):
     b = app.bestand()
     if app.lauf_aktiv():
-        raise MailFehler("Es wird gerade schon eingelesen.")
+        raise MailFehler("Es läuft gerade schon ein Vorgang. Bitte warten oder ihn anhalten.")
     auftraege = d["quellen"]
     if d.get("adressen"):
         alt = b.einstellung("eigene_adressen", [])
         b.setze_einstellung("eigene_adressen", list(dict.fromkeys([*alt, *(a.lower() for a in d["adressen"] if "@" in a)])))
         b.setze_einstellung("adressen_gefragt", True)
 
-    def arbeit(lauf):
-        return [lauf.quelle(q["pfad"], q.get("name", "")) for q in auftraege if not lauf.halt][-1]
-    app.starte_lauf(arbeit)
+    app.starte_lauf({"tun": "einlesen", "quellen": [{"pfad": str(q["pfad"]), "name": str(q.get("name", ""))} for q in auftraege]})
     return app.laufstand()
 
 
@@ -148,18 +148,7 @@ def auffrischen(app, d):
     q = b.alle("SELECT pfad, name FROM quelle WHERE art='ordner'")
     if not q and not b.wert("SELECT count(*) FROM anhang WHERE zustand='offen'"):
         raise MailFehler("Es gibt noch keine Quelle.")
-    if app.lauf_aktiv():
-        raise MailFehler("Es wird gerade schon eingelesen.")
-
-    def arbeit(lauf):
-        fehlt = []
-        for x in q:
-            if not Path(x["pfad"]).exists():
-                fehlt.append(x["name"])
-            elif not lauf.halt:
-                lauf.quelle(x["pfad"], x["name"])
-        return {**lauf.abschluss(), "nicht_erreichbar": fehlt}
-    app.starte_lauf(arbeit)
+    app.starte_lauf({"tun": "auffrischen"})
     return app.laufstand()
 
 
@@ -217,9 +206,13 @@ def suchen(app, d):
     x = _baum(d)
     r = suche.suche(b, x, d.get("einheit", "mails"), d.get("sortierung", "datum"), max(0, int(d.get("ab", 0))), min(200, int(d.get("anzahl", 60))), bool(d.get("ungewisse")), bool(d.get("facetten", True)))
     if d.get("merken") and x:
-        b.tue("DELETE FROM suche WHERE art='verlauf' AND abfrage=?", r["abfrage"], still=True)
-        b.tue("INSERT INTO suche VALUES(?,?,?,'verlauf',?,?)", uuid.uuid4().hex, "", r["abfrage"], jetzt(), r["mails"], still=True)
-        b.tue("DELETE FROM suche WHERE art='verlauf' AND id NOT IN (SELECT id FROM suche WHERE art='verlauf' ORDER BY zeit DESC, rowid DESC LIMIT 40)", still=True)
+        def merke():
+            with contextlib.suppress(Exception), b.vorgang(still=True) as db:
+                db.execute("DELETE FROM suche WHERE art='verlauf' AND abfrage=?", (r["abfrage"],))
+                db.execute("INSERT INTO suche VALUES(?,?,?,'verlauf',?,?)", (uuid.uuid4().hex, "", r["abfrage"], jetzt(), r["mails"]))
+                db.execute("DELETE FROM suche WHERE art='verlauf' AND id NOT IN (SELECT id FROM suche WHERE art='verlauf' ORDER BY zeit DESC, rowid DESC LIMIT 40)")
+        # Während des Einlesens schreibt der andere Prozess. Die Suche wartet darauf nicht.
+        threading.Thread(target=merke, daemon=True).start() if app.lauf_aktiv() else merke()
     return r
 
 
@@ -244,7 +237,7 @@ def mail(app, d):
 
 @ruf
 def anhangtext(app, d):
-    a = app.bestand().eins("SELECT name, text, zustand, hinweis FROM anhang WHERE id=?", int(d["id"]))
+    a = app.bestand().eins("SELECT name, f_text(text) text, zustand, hinweis FROM anhang WHERE id=?", int(d["id"]))
     if not a:
         raise MailFehler("Diesen Anhang gibt es nicht.")
     a["text"] = a["text"][:400_000]

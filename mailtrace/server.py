@@ -23,7 +23,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, quote, unquote, urlparse
 
-from . import MailFehler, __version__, anzeige, einlesen, krypto, schnittstelle, speicher
+from . import MailFehler, __version__, anzeige, arbeit, krypto, satz, schnittstelle, speicher, suche
 
 log = logging.getLogger("mailtrace")
 KENNUNG, WINDOWS = "mailtrace", os.name == "nt"
@@ -38,9 +38,7 @@ class App:
         self.schluessel = secrets.token_urlsafe(24)
         self.b: speicher.Bestand | None = None
         self.gesperrt = self.meldung = ""
-        self.lauf: einlesen.Lauf | None = None
-        self.faden = None
-        self.ergebnis = self.lauffehler = None
+        self.lauf: arbeit.Fernlauf | None = None
         self.fehlversuche: list[float] = []
         self.riegel = None
         self.zuletzt = time.monotonic()
@@ -83,40 +81,28 @@ class App:
         with self.wechsel:
             if self.lauf_aktiv():
                 self.lauf.abbrechen()
-                self.faden.join(60)
+                self.lauf.faden.join(60)
+                if self.lauf.aktiv():
+                    self.lauf.p.kill()
+                    self.lauf.faden.join(10)
             if self.b:
                 self.b.schliessen()
             if self.riegel:
                 self.riegel.close()
-            self.b = self.riegel = self.lauf = self.faden = self.ergebnis = self.lauffehler = None
+            self.b = self.riegel = self.lauf = None
 
-    # ------------------------------------------------ Einlesen im Hintergrund
+    # ------------------------------------------------ Lange Arbeiten
     def lauf_aktiv(self) -> bool:
-        return bool(self.faden and self.faden.is_alive())
+        return bool(self.lauf and self.lauf.aktiv())
 
-    def starte_lauf(self, arbeit) -> None:
-        self.lauf, self.ergebnis, self.lauffehler = einlesen.Lauf(self.bestand()), None, None
-        lauf = self.lauf
-
-        def los():
-            try:
-                self.ergebnis = arbeit(lauf)
-            except MailFehler as f:
-                self.lauffehler = str(f)
-            except Exception as f:
-                log.error("Einlesen: %s", type(f).__name__, exc_info=True)
-                lauf._buendel_verwerfen(f)
-                self.lauffehler = f"Unerwarteter Fehler beim Einlesen ({type(f).__name__}). Bereits Gelesenes ist gesichert."
-            finally:
-                lauf.b.im_lauf = False
-        self.faden = threading.Thread(target=los, daemon=True)
-        self.faden.start()
+    def starte_lauf(self, auftrag: dict) -> None:
+        if self.lauf_aktiv():
+            raise MailFehler("Es läuft gerade schon ein Vorgang. Bitte warten oder ihn anhalten.")
+        self.lauf = arbeit.Fernlauf(self.bestand(), auftrag, suche.vorwaermen)
 
     def laufstand(self) -> dict | None:
         x = self.lauf
-        if not x:
-            return None
-        return {"aktiv": self.lauf_aktiv(), "phase": x.phase, "menge": x.menge, "von": x.von, "jetzt": x.jetzt, "zahl": x.zahl, "haelt": x.halt, "ergebnis": self.ergebnis, "fehler": self.lauffehler}
+        return x and {"aktiv": x.aktiv(), "tun": x.auftrag["tun"], **x.stand, "haelt": x.halt, "ergebnis": x.ergebnis, "fehler": x.fehler}
 
 
 def _verriegle(pfad: Path):
@@ -249,15 +235,15 @@ class Handler(BaseHTTPRequestHandler):
         except (ConnectionError, BrokenPipeError):
             return None
         except krypto.FalschesPasswort as f:
-            return self._json(400, {"fehler": str(f), "passwort": True})
+            return self._json(400, {"fehler": f.satz, "passwort": True})
         except MailFehler as f:
-            return self._json(400, {"fehler": str(f), **({"stelle": f.stelle, "laenge": f.laenge} if hasattr(f, "stelle") else {})})
+            return self._json(400, {"fehler": f.satz, **({"stelle": f.stelle, "laenge": f.laenge} if hasattr(f, "stelle") else {})})
         except (ValueError, KeyError, TypeError, AttributeError) as f:
             log.warning("Ungültige Anfrage %s: %s", name, type(f).__name__, exc_info=True)
             return self._json(400, {"fehler": "Die Eingabe ist unvollständig oder ungültig."})
         except Exception as f:
             log.error("POST %s: %s", name, type(f).__name__, exc_info=True)
-            return self._json(500, {"fehler": f"Unerwarteter Fehler ({type(f).__name__}). Einzelheiten stehen im Technikprotokoll."})
+            return self._json(500, {"fehler": satz("Unerwarteter Fehler ({0}). Einzelheiten stehen im Technikprotokoll.", type(f).__name__)})
 
 
 # ---------------------------------------------------------------- Start und Ende
@@ -329,7 +315,7 @@ def starten(argv=()) -> int:
         try:
             APP.oeffne(Path(letzter))
         except MailFehler as f:
-            APP.meldung = str(f)
+            APP.meldung = f.satz
     adresse = f"http://127.0.0.1:{port}/?s={APP.schluessel}"
     if os.environ.get("MAILTRACE_ZEIGE_ADRESSE"):
         print(adresse, flush=True)

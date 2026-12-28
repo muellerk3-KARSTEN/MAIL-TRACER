@@ -7,6 +7,12 @@ def main(argv=None) -> int:
     if argv[:1] == ["auslesen"]:
         from .auslesen import hilfsprozess
         return hilfsprozess()
+    if argv[:1] == ["arbeiten"]:
+        from .arbeit import hilfsprozess as arbeiten
+        return arbeiten()
+    if argv[:1] == ["outlook"]:
+        from .outlook import hilfsprozess as outlook
+        return outlook()
     if argv[:1] == ["selbsttest"]:
         from .diagnose import selbsttest
         return selbsttest()

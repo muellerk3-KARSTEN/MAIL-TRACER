@@ -391,6 +391,8 @@ def lies(roh: bytes) -> dict:
             continue
         anhaenge.append({"nr": nr, "name": name, "typ": typ, "endung": endung[:12], "groesse": len(daten), "sha": hashlib.sha256(daten).hexdigest(),
                          "eingebettet": int(bool(t.get("Content-ID")) and not lage.startswith("attachment") and typ.startswith("image/"))})
+    if m.get("X-MailTrace-Umgewandelt"):
+        maengel.append("umgewandelt")
     if ersatz:
         maengel.append("zeichen")
     if m.defects or any(t.defects for t in m.walk()):

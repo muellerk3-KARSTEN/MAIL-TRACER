@@ -168,10 +168,13 @@ class Auswertung:
         return sorted(aus, key=lambda f: (f != w, f))
 
     # ------------------------------------------------ Personen
+    def leuteliste(self) -> list[tuple]:
+        return [(n, a, f"{norm(n)} {norm(a)}") for n, a in self.b.zeilen("SELECT DISTINCT name, adresse FROM adresse")]
+
     def _person(self, x) -> tuple[int, int]:
         feld = x["feld"]
         rollen = {"beteiligt": ("von", "an", "cc", "bcc")}.get(feld, (feld,))
-        leute = self.b.gemerkt("leute", lambda: [(n, a, f"{norm(n)} {norm(a)}") for n, a in self.b.zeilen("SELECT DISTINCT name, adresse FROM adresse")])
+        leute = self.b.gemerkt("leute", self.leuteliste)
         t = norm(x["text"])
         teile = zerlege(t)
         treffer = []
@@ -334,7 +337,7 @@ def _zitiert(w: str) -> str:
 
 def facetten(b: Bestand, treffer: int, ids: list[int]) -> list[dict]:
     sp = _spalten(b)
-    zeilen = [sp[i] for i in ids]
+    zeilen = [sp[i] for i in ids if i in sp]
     name = {a: n for a, n in b.gemerkt("namen", lambda: b.zeilen("SELECT von, von_name FROM mail WHERE von_name<>'' GROUP BY von"))}
 
     def einfach(i, feld, zahl=8, text=None):
@@ -413,6 +416,7 @@ def _werte(b, baum):
 
 def _gruppen(b, ids) -> list[tuple[int, int]]:
     g = dict(b.gemerkt("gespraeche", lambda: b.zeilen("SELECT id, gespraech FROM mail")))
+    ids = [i for i in ids if i in g]
     zahl = Counter(g[i] for i in ids)
     gesehen, aus = set(), []
     for i in ids:
@@ -437,7 +441,7 @@ def _dokumente(b, ids, a) -> list[tuple]:
 def _dokumentzeilen(b, gruppen, a) -> list[dict]:
     aus = []
     for g in gruppen:
-        d = b.eins("SELECT a.id, a.mail, a.nr, a.name, a.typ, a.endung, a.groesse, a.zustand, a.hinweis, a.text, m.gesendet, m.von, m.von_name, m.betreff FROM anhang a JOIN mail m ON m.id=a.mail WHERE a.id=?", g[0])
+        d = b.eins("SELECT a.id, a.mail, a.nr, a.name, a.typ, a.endung, a.groesse, a.zustand, a.hinweis, f_text(a.text) text, m.gesendet, m.von, m.von_name, m.betreff FROM anhang a JOIN mail m ON m.id=a.mail WHERE a.id=?", g[0])
         text = d.pop("text")
         d["mal"] = len(g)
         d["stelle"] = ausschnitt(text, a.begriffe, "anhang") or (ausschnitt(d["name"], a.begriffe, "dateiname") and {"vor": "", "teile": [[d["name"], 1]], "feld": "dateiname"}) or None
@@ -453,6 +457,7 @@ def zeilen(b: Bestand, ids: list[int], a: Auswertung | None = None) -> list[dict
     an: dict[int, str] = {}
     for m, n, ad in b.zeilen(f"SELECT mail, name, adresse FROM adresse WHERE rolle='an' AND mail IN ({p})", *ids):
         an.setdefault(m, n or ad)
+    ids = [i for i in ids if i in z]      # gerade entfernte Mails
     for i in ids:
         z[i]["an"] = an.get(i, "")
         if a and a.begriffe:
@@ -508,16 +513,26 @@ def ausschnitt(text: str, begriffe: list[dict], feld: str) -> dict | None:
 
 def fundstellen(b: Bestand, mail: int, betreff: str, begriffe: list[dict]) -> list[dict]:
     aus = []
-    i = b.eins("SELECT eigen, zitat, signatur FROM inhalt WHERE mail=?", mail) or {}
+    i = b.inhalt(mail)
     for feld, text in (("betreff", betreff), ("eigen", i.get("eigen")), ("zitat", i.get("zitat")), ("signatur", i.get("signatur"))):
         if s := ausschnitt(text, begriffe, feld):
             aus.append(s)
     if any(g["feld"] in (None, "personen") for g in begriffe) and (s := ausschnitt("\n".join(f"{n} <{a}>" for n, a in b.zeilen("SELECT name, adresse FROM adresse WHERE mail=? AND rolle<>'antwort'", mail)), begriffe, "personen")):
         aus.append(s)
     if any(g["feld"] in (None, "anhang", "dateiname") for g in begriffe):
-        for n, t, aid in b.zeilen("SELECT name, text, id FROM anhang WHERE mail=?", mail):
+        for n, t, aid in b.zeilen("SELECT name, f_text(text), id FROM anhang WHERE mail=?", mail):
             if s := ausschnitt(t, begriffe, "anhang"):
                 aus.append({**s, "datei": n, "anhang": aid})
             elif s := ausschnitt(n, begriffe, "dateiname"):
                 aus.append(s)
     return aus
+
+
+def vorwaermen(b: Bestand) -> None:
+    """Alles, was fast jede Suche braucht, einmal ausrechnen."""
+    suche(b, None)
+    for n in ("ordner", "quellen", "labels", "typen"):
+        mehrfach(b, n)
+    a = Auswertung(b)
+    a._unlesbar()
+    b.gemerkt("leute", lambda: a.leuteliste())
