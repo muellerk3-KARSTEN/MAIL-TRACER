@@ -51,7 +51,7 @@ def test_keine_dateien_ausserhalb(port):
 
 def test_kaputte_anfragen(port):
     for n in schnittstelle.FUNKTIONEN:
-        if n in ("schliessen", "beispiel", "anhalten", "auffrischen"):
+        if n in ("schliessen", "beispiel", "anhalten", "auffrischen", "neu_auswerten", "scans_lesen", "wieder_zulassen"):
             continue
         for d in ({}, {"id": "x"}, {"pfad": 5}, {"baum": {"art": "?"}}, {"text": 7}, {"werte": []}):
             c, r, _ = ruf(port, "/api/" + n, d)

@@ -96,7 +96,7 @@ AUSKUNFT = re.compile(r"\b(?:bestätig\w*|mitteil\w*|teilen sie|teil mir|rückme
 
 
 def sachwoerter(satz: str) -> set[str]:
-    return {s for w in zerlege(satz) if len(w) >= 4 and not w.isdigit() and w not in STOPP and (s := stamm(w)) not in _ALLGEMEIN and len(s) >= 4}
+    return {s for w in zerlege(satz) if len(w) >= 4 and w not in ("mache", "machen", "übernehme", "übernehmen", "erledige", "erledigen", "kümmere", "kümmern") and not w.isdigit() and w not in STOPP and (s := stamm(w)) not in _ALLGEMEIN and len(s) >= 4}
 
 
 def gemeinsam(a: set[str], b: set[str]) -> set[str]:

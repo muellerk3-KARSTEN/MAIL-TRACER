@@ -23,7 +23,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, quote, unquote, urlparse
 
-from . import MailFehler, __version__, anzeige, arbeit, krypto, satz, schnittstelle, speicher, suche
+from . import MailFehler, __version__, anzeige, arbeit, auslesen, krypto, satz, schnittstelle, speicher, suche, wissen
 
 log = logging.getLogger("mailtrace")
 KENNUNG, WINDOWS = "mailtrace", os.name == "nt"
@@ -43,6 +43,12 @@ class App:
         self.riegel = None
         self.zuletzt = time.monotonic()
         self.wechsel = threading.RLock()
+        self._ocr = None
+
+    def texterkennung(self) -> tuple[str, str]:
+        if self._ocr is None:
+            self._ocr = auslesen.texterkennung()
+        return self._ocr
 
     def bestand(self) -> speicher.Bestand:
         if not self.b:
@@ -62,6 +68,8 @@ class App:
                 g = speicher.geraet()
                 bekannt = [{"pfad": str(b.root), "name": b.info["name"]}, *(x for x in g.get("bekannt", []) if x["pfad"] != str(b.root))]
                 speicher.geraet_aendern(bestand=str(b.root), bekannt=bekannt[:8])
+            if wissen.veraltet(b):         # aus einer älteren Fassung: einmal neu auswerten, die Originale bleiben
+                self.starte_lauf({"tun": "neuaufbau"})
 
     def oeffne(self, root: Path, passwort: str | None = None) -> None:
         if passwort is not None:

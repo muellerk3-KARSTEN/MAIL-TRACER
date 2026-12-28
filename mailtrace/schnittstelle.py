@@ -11,7 +11,7 @@ import threading
 import uuid
 from pathlib import Path
 
-from . import MailFehler, __version__, abfrage, anzeige, einlesen, quellen, speicher, suche
+from . import MailFehler, __version__, abfrage, akte, anzeige, auslesen, bericht, einlesen, quellen, speicher, suche, wissen
 from .speicher import jetzt
 
 FUNKTIONEN = {}
@@ -36,13 +36,15 @@ def stand(app, d):
     if b:
         aus.update(name=b.info["name"], pfad=str(b.root), verschluesselt=bool(b.schluessel), mails=b.wert("SELECT count(*) FROM mail"), eigene=b.einstellung("eigene_adressen", []), adressen_gefragt=b.einstellung("adressen_gefragt", False),
                    groesse=(b.root / "bestand.db").stat().st_size, probleme=b.wert("SELECT count(*) FROM problem"), beispiel=b.einstellung("beispiel", False),
-                   anhaenge_offen=b.wert("SELECT count(*) FROM anhang WHERE zustand='offen'"))
+                   anhaenge_offen=b.wert("SELECT count(*) FROM anhang WHERE zustand='offen'"),
+                   gesperrte=b.wert("SELECT count(*) FROM gesperrt"), scans=b.wert("SELECT count(*) FROM anhang WHERE " + einlesen.SCANS), texterkennung=all(app.texterkennung()), vorgaenge=b.wert("SELECT count(*) FROM vorgang"), veraltet=wissen.veraltet(b),
+                   zweck=b.info.get("zweck", ""), entscheidungen=b.wert("SELECT count(*) FROM korrektur"))
     return aus
 
 
 @ruf
 def anlegen(app, d):
-    app.uebernimm(speicher.anlegen(Path(os.path.expanduser(d["pfad"])).absolute(), d.get("name", ""), d.get("passwort", "")))
+    app.uebernimm(speicher.anlegen(Path(os.path.expanduser(d["pfad"])).absolute(), d.get("name", ""), d.get("passwort", ""), d.get("zweck", ""), d.get("freigabe", "")))
 
 
 @ruf
@@ -186,7 +188,7 @@ def adressen(app, d):
 def probleme(app, d):
     b = app.bestand()
     return {"probleme": b.alle("SELECT * FROM problem ORDER BY id DESC LIMIT 300"), "anhaenge": b.alle("SELECT zustand, count(*) anzahl FROM anhang WHERE eingebettet=0 GROUP BY zustand ORDER BY 2 DESC"),
-            "quellen": b.alle("SELECT q.name, q.pfad, q.zuletzt, (SELECT count(DISTINCT f.mail) FROM fundort f JOIN ordner o ON o.id=f.ordner WHERE o.quelle=q.id) mails, (SELECT count(*) FROM datei WHERE quelle=q.id AND fertig=0) offen FROM quelle q ORDER BY q.name")}
+            "quellen": b.alle("SELECT q.id, q.name, q.pfad, q.zuletzt, (SELECT count(DISTINCT f.mail) FROM fundort f JOIN ordner o ON o.id=f.ordner WHERE o.quelle=q.id) mails, (SELECT count(*) FROM datei WHERE quelle=q.id AND fertig=0) offen FROM quelle q ORDER BY q.name")}
 
 
 # ---------------------------------------------------------------- Suchen und Lesen
@@ -232,6 +234,7 @@ def mail(app, d):
     m = anzeige.nachricht_fuers_fenster(b, int(d["id"]), begriffe)
     if not m:
         raise MailFehler("Diese Nachricht gibt es nicht.")
+    m.update(akte.fuer_mail(b, int(d["id"])))
     return m
 
 
@@ -296,14 +299,200 @@ def vorschlaege(app, d):
     return []
 
 
+# ---------------------------------------------------------------- Vorgänge und Zusammenhänge
+@ruf
+def vorgaenge(app, d):
+    b, treffer = app.bestand(), None
+    if d.get("abfrage"):
+        treffer = b.gemerkt(f"suche:{abfrage.schreibe(x)}", lambda: suche._werte(b, x))[1] if (x := abfrage.lies(d["abfrage"])) else None
+    return akte.vorgaenge(b, str(d.get("text", "")), d.get("nur", ""), d.get("sortierung", "letzte"), max(0, int(d.get("ab", 0))), min(300, int(d.get("anzahl", 100))), treffer)
+
+
+@ruf
+def vorgang(app, d):
+    return akte.akte(app.bestand(), int(d["id"]), str(d.get("stichtag") or ""))
+
+
+@ruf
+def entdeckungen(app, d):
+    return akte.entdeckungen(app.bestand(), str(d.get("art", "")), min(400, int(d.get("anzahl", 40))))
+
+
+@ruf
+def personen(app, d):
+    return akte.personen(app.bestand(), str(d.get("text", "")))
+
+
+@ruf
+def person(app, d):
+    return akte.person(app.bestand(), str(d["adresse"]))
+
+
+@ruf
+def themen(app, d):
+    return akte.themen(app.bestand(), str(d.get("stamm", "")))
+
+
+def _rechne_neu(app):
+    """Nach einer Entscheidung die Vorgänge neu zusammensetzen: kleine Bestände sofort, große im Hintergrund."""
+    b = app.bestand()
+    if b.wert("SELECT count(*) FROM mail") <= akte.KLEIN:
+        akte.wissen.verknuepfe(b)
+        return {"fertig": True}
+    app.starte_lauf({"tun": "verknuepfen"})
+    return {"fertig": False}
+
+
+@ruf
+def entscheiden(app, d):
+    if app.lauf_aktiv():
+        raise MailFehler("Gerade läuft ein Vorgang im Hintergrund. Bitte danach entscheiden.")
+    b = app.bestand()
+    r = _rechne_neu(app) if akte.entscheide(b, d) else {"fertig": True}
+    if r["fertig"] and d.get("mail"):
+        r["vorgang"] = b.wert("SELECT vorgang FROM vorgang_mail WHERE mail=?", int(d["mail"]))
+    return r
+
+
+@ruf
+def entscheidungen(app, d):
+    b = app.bestand()
+    if d.get("zuruecknehmen"):
+        if app.lauf_aktiv():
+            raise MailFehler("Gerade läuft ein Vorgang im Hintergrund. Bitte danach entscheiden.")
+        akte.zuruecknehmen(b, d["zuruecknehmen"])
+        _rechne_neu(app)
+    return akte.entscheidungen(b)
+
+
+@ruf
+def notiz(app, d):
+    return akte.notiz(app.bestand(), d)
+
+
+@ruf
+def vergleich(app, d):
+    """Zwei Suchen gegenüberstellen: neu, weggefallen, anders gruppiert. Die Unterschiede sind selbst wieder Suchen."""
+    b = app.bestand()
+    x, y = abfrage.lies(d["a"]), abfrage.lies(d["b"])
+    if not x or not y:
+        raise MailFehler("Zum Vergleichen braucht es zwei Suchen mit mindestens einer Bedingung.")
+    m, n = (b.gemerkt(f"suche:{abfrage.schreibe(z)}", lambda z=z: suche._werte(b, z))[1] for z in (x, y))
+    g = dict(b.zeilen("SELECT id, gespraech FROM mail"))
+    from collections import Counter
+    zx, zy = (Counter(g[i] for i in suche.mitglieder(z) if i in g) for z in (m, n))
+
+    def ohne(p, q):
+        return abfrage.schreibe(abfrage._fasse("und", [p, {"art": "nicht", "teil": q}]))
+    return {"a": abfrage.schreibe(x), "b": abfrage.schreibe(y), "neu": (n & ~m).bit_count(), "weg": (m & ~n).bit_count(), "gleich": (m & n).bit_count(), "neu_abfrage": ohne(y, x), "weg_abfrage": ohne(x, y),
+            "gespraeche_neu": len(zy.keys() - zx.keys()), "gespraeche_weg": len(zx.keys() - zy.keys()), "gespraeche_anders": sum(zx[k] != zy[k] for k in zx.keys() & zy.keys())}
+
+
+# ---------------------------------------------------------------- Entfernen, Sicherung, Pflege
+@ruf
+def entfernen_vorschau(app, d):
+    b = app.bestand()
+    r = einlesen.betroffen(b, int(d["quelle"]) if d.get("quelle") else None, _auswahl(b, d))
+    ids = r["mails"]
+    return {"mails": len(ids), "bleiben": r["bleiben"], "notizen": sum(b.wert(f"SELECT count(*) FROM notiz n JOIN mail m ON m.abdruck=n.ziel WHERE m.id IN ({','.join('?' * len(t))})", *t) for t in (ids[i:i + 900] for i in range(0, len(ids), 900))) if ids else 0}
+
+
+def _auswahl(b, d) -> list[int]:
+    if d.get("abfrage"):
+        x = abfrage.lies(d["abfrage"])
+        if not x:
+            raise MailFehler("Bitte zuerst eine Suche mit mindestens einer Bedingung eingeben.")
+        return suche.mitglieder(suche._werte(b, x)[1])
+    return [int(i) for i in d.get("mails", [])]
+
+
+@ruf
+def entfernen(app, d):
+    """Entfernt aus dem Bestand von MailTrace, nie aus Thunderbird. Die erwartete Zahl muss stimmen, sonst passiert nichts."""
+    b = app.bestand()
+    quelle = int(d["quelle"]) if d.get("quelle") else None
+    mails = _auswahl(b, d)
+    if len(einlesen.betroffen(b, quelle, mails)["mails"]) != int(d["anzahl"]):
+        raise MailFehler("Der Bestand hat sich inzwischen verändert. Bitte die Auswahl noch einmal prüfen.")
+    app.starte_lauf({"tun": "entfernen", "quelle": quelle, "mails": mails if not quelle else None})
+    return app.laufstand()
+
+
+@ruf
+def wieder_zulassen(app, d):
+    """Einzeln entfernte Mails dürfen beim nächsten Einlesen wiederkommen."""
+    with app.bestand().vorgang() as db:
+        db.execute("DELETE FROM gesperrt")
+        db.execute("UPDATE datei SET fertig=0, stelle=0, groesse=-1")
+
+
+@ruf
+def neu_auswerten(app, d):
+    app.starte_lauf({"tun": "neuaufbau"})
+    return app.laufstand()
+
+
+@ruf
+def scans_lesen(app, d):
+    if not all(auslesen.texterkennung()):
+        raise MailFehler("Auf diesem Rechner ist keine Texterkennung (Tesseract) installiert.")
+    app.starte_lauf({"tun": "scans"})
+    return app.laufstand()
+
+
+@ruf
+def sicherung_pruefen(app, d):
+    p = Path(os.path.expanduser(d["pfad"]))
+    info, schluessel = speicher.oeffne_schluessel(p, d.get("passwort"))
+    return {**speicher.pruefe_dateien(p, schluessel), "name": info["name"], "pfad": str(p)}
+
+
+@ruf
+def wiederherstellen(app, d):
+    ziel = Path(os.path.expanduser(d["ziel"])).absolute()
+    r = speicher.wiederherstellen(Path(os.path.expanduser(d["pfad"])), ziel, d.get("passwort"))
+    app.oeffne(ziel, d.get("passwort"))
+    return r
+
+
+# ---------------------------------------------------------------- Praxistest
+@ruf
+def praxistest(app, d):
+    """Fragen, erwartete und gefundene Mails liegen nur im Bestand. Ausgegeben werden allein Zahlen."""
+    b = app.bestand()
+    if "setze" in d:
+        if len(str(d["setze"])) > 500_000 or not isinstance(d["setze"], dict):
+            raise ValueError
+        b.setze_einstellung("praxistest", d["setze"])
+    return b.einstellung("praxistest", {})
+
+
 # ---------------------------------------------------------------- Ausgeben
+def _heraus(name, daten, typ, d) -> Datei:
+    """Einziger Weg nach draußen: auf Wunsch mit Passwort."""
+    if d.get("passwort"):
+        name, daten, typ = bericht.schuetze(name, daten, typ, str(d["passwort"]), d.get("sprache", "de"))
+    return Datei(name, daten, typ)
+
+
+@ruf
+def ausgabe_bericht(app, d):
+    return _heraus(*bericht.erstelle(app.bestand(), d), d)
+
+
+@ruf
+def ausgabe_text(app, d):
+    """Eine im Fenster erzeugte Zahlentabelle (Praxistest), ohne Mailinhalte."""
+    return _heraus(re.sub(r"[^\w .-]", "", d["name"])[:80], str(d["text"])[:500_000].encode("utf-8"), "text/markdown; charset=utf-8", d)
+
+
 @ruf
 def ausgabe_eml(app, d):
     m = app.bestand().eins("SELECT sha, betreff, gesendet FROM mail WHERE id=?", int(d["id"]))
     if not m:
         raise MailFehler("Diese Nachricht gibt es nicht.")
     name = re.sub(r"[^\w .-]", "", m["betreff"])[:80].strip() or "Nachricht"
-    return Datei(f"{m['gesendet'][:10]} {name}.eml".strip(), app.bestand().original(m["sha"]), "message/rfc822")
+    return _heraus(f"{m['gesendet'][:10]} {name}.eml".strip(), app.bestand().original(m["sha"]), "message/rfc822", d)
 
 
 @ruf
@@ -317,8 +506,6 @@ def ausgabe_csv(app, d):
     w = csv.writer(aus, delimiter=";")
     w.writerow(["Datum (UTC)", "Von", "Adresse", "An", "Betreff", "Anhänge", "Ordner", "Message-ID", "SHA-256 des Originals"])
 
-    def zelle(t):          # Excel darf fremden Text nicht als Formel ausführen
-        return "'" + t if t[:1] in "=+-@\t\r" and t else t
     for i in range(0, len(ids), 500):
         block = ids[i:i + 500]
         p = ",".join("?" * len(block))
@@ -330,6 +517,6 @@ def ausgabe_csv(app, d):
         z = {m["id"]: m for m in b.alle(f"SELECT id, gesendet, von_name, von, betreff, anhaenge, mid, sha FROM mail WHERE id IN ({p})", *block)}
         for k in block:
             m = z[k]
-            w.writerow([zelle("" if s is None else str(s)) for s in (m["gesendet"], m["von_name"], m["von"], an.get(k, ""), m["betreff"], m["anhaenge"], ordner.get(k, ""), m["mid"], m["sha"])])
-    return Datei("Trefferliste.csv", ("\ufeff" + aus.getvalue()).encode("utf-8"), "text/csv; charset=utf-8")
+            w.writerow([bericht.zelle(s) for s in (m["gesendet"], m["von_name"], m["von"], an.get(k, ""), m["betreff"], m["anhaenge"], ordner.get(k, ""), m["mid"], m["sha"])])
+    return _heraus("Trefferliste.csv", ("\ufeff" + aus.getvalue()).encode("utf-8"), "text/csv; charset=utf-8", d)
 

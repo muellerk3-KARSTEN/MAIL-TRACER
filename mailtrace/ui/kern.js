@@ -2,7 +2,7 @@
 import { WOERTER } from '/ui/sprachen.js';
 
 export const Z = { stand: null, ansicht: {} };
-const STANDARD = { sprache: '', farbe: 'system', schrift: 16, dichte: 'normal', layout: 'klassisch', layouts: {} };
+const STANDARD = { sprache: '', farbe: 'system', schrift: 16, dichte: 'normal', layout: 'klassisch', layouts: {}, spalten: ['wer', 'betreff', 'anhaenge', 'datum'], eigene: {} };
 
 export function el(marke, werte, ...kinder) {
   const e = document.createElement(marke);
@@ -20,6 +20,7 @@ export function el(marke, werte, ...kinder) {
 export const knopf = (text, tun, klasse = '', mehr) => el('button', { type: 'button', klasse: 'k ' + klasse, onclick: tun, ...mehr }, text);
 
 export function t(text, ...werte) {
+  if (typeof text === 'string' && text.includes('\x1f')) [text, ...werte] = text.split('\x1f');      // Meldung des Programms: Vorlage und Werte
   const w = WOERTER[text], s = sprache();
   let r = s === 'de' ? text : (w && w[s === 'en' ? 0 : 1]) || text;
   werte.forEach((v, i) => { r = r.replaceAll('{' + i + '}', v); });
@@ -53,12 +54,12 @@ export async function antwort(a, still) {
 export async function speichere(a) {
   const n = decodeURIComponent((a.headers.get('Content-Disposition') || '').split("''")[1] || 'Datei'), u = URL.createObjectURL(await a.blob());
   el('a', { href: u, download: n }).click(); setTimeout(() => URL.revokeObjectURL(u), 20000);
-  melde(t('Gespeichert im Ordner Downloads: {0}', n));
+  melde(t(/\(Passwort\)\.html$/.test(n) ? 'Gespeichert im Ordner Downloads: {0}' : 'Gespeichert im Ordner Downloads, unverschlüsselt: {0}', n));
 }
 let uhr;
 export function melde(text, fehler) { const m = document.getElementById('meldung'); m.textContent = text; m.className = fehler ? 'fehler' : ''; clearTimeout(uhr); uhr = setTimeout(() => { m.textContent = ''; }, fehler ? 9000 : 4500); }
 
-export function ansichtLaden(a) { Z.ansicht = { ...STANDARD, ...a, layouts: a?.layouts || {} }; ansichtZeigen(); }
+export function ansichtLaden(a) { Z.ansicht = { ...STANDARD, ...a, layouts: a?.layouts || {}, eigene: a?.eigene || {} }; ansichtZeigen(); }
 let speicheruhr;
 export function ansichtAendern(w) { Object.assign(Z.ansicht, w); ansichtZeigen(); clearTimeout(speicheruhr); speicheruhr = setTimeout(() => ruf('ansicht', { werte: Z.ansicht }, true).catch(() => {}), 250); }
 const dunkel = matchMedia('(prefers-color-scheme: dark)');

@@ -245,9 +245,16 @@ class Auswertung:
             e = abfrage.TYPEN.get(w.lower(), w.lower().lstrip(".")).split()
             return self.ids(f"SELECT DISTINCT mail FROM anhang WHERE eingebettet=0 AND endung IN ({','.join('?' * len(e))})", *e), 0
         if sorte == "id":
-            return self.ids("SELECT id FROM mail WHERE gespraech=?", int(w)), 0
+            return self.ids("SELECT mail FROM vorgang_mail WHERE vorgang=?" if f == "vorgang" else "SELECT id FROM mail WHERE gespraech=?", int(w)), 0
+        if sorte == "beleg":
+            return self.feste("beleg_" + w, f"SELECT mail FROM vorgang_mail WHERE status='{w}'" if w != "bestaetigt" else "SELECT a FROM beziehung WHERE status='bestaetigt' UNION SELECT b FROM beziehung WHERE status='bestaetigt'"), 0
+        if sorte == "bezug":
+            return self._bezug(*w.split("/")), 0
         if sorte == "name":
             n = norm(w)
+            if f == "thema":
+                s = stamm(w)
+                return self.ids("SELECT id FROM mail WHERE gespraech IN (SELECT gespraech FROM schlagwort WHERE stamm=?)", s), 0
             if f == "label":
                 return self._mehrfach("labels", lambda k: norm(k) == n), 0
             if f == "konto":
@@ -264,6 +271,15 @@ class Auswertung:
                 return self.feste("hat_nr", "SELECT DISTINCT mail FROM fund WHERE art LIKE 'referenz:%' OR art='iban'"), 0
             if w == "label":
                 return self._mehrfach("labels", lambda k: True), 0
+            if w in ("zusage", "bitte", "entscheidung", "widerruf", "erledigt"):
+                return self.feste("hat_" + w, f"SELECT DISTINCT mail FROM aussage WHERE art='{w}' AND status<>'verworfen'"), 0
+            if w == "offenes":
+                self.hinweise.append("offenes")
+                return self.feste("hat_offenes", "SELECT DISTINCT mail FROM aussage WHERE stand IN ('offen','verschoben') AND status<>'verworfen'"), 0
+            if w == "widerspruch":
+                return self.feste("hat_widerspruch", "SELECT a FROM widerspruch WHERE status<>'verworfen' UNION SELECT b FROM widerspruch WHERE status<>'verworfen'"), 0
+            if w == "vorgang":
+                return self.feste("hat_vorgang", "SELECT DISTINCT mail FROM vorgang_mail"), 0
             t = self.feste("hat_" + w, f"SELECT DISTINCT mail FROM adresse WHERE rolle='{w}'")
             return t, self.alle & ~t if w == "bcc" else 0
         # ist:
@@ -273,6 +289,18 @@ class Auswertung:
         if w == "unbeantwortet":
             self.hinweise.append("unbeantwortet")
         return self.feste("ist_" + w, "SELECT id FROM mail WHERE " + fest[0]), self.feste("offen_" + w, "SELECT id FROM mail WHERE " + fest[1]) if fest[1] else 0
+
+    def _bezug(self, art: str, mail: str) -> int:
+        """Mails, die mit einer bestimmten Mail verbunden sind, über alle Stufen derselben Art hinweg."""
+        i = int(mail)
+        if art == "vorgang":
+            m = self.ids("SELECT mail FROM vorgang_mail WHERE vorgang IN (SELECT vorgang FROM vorgang_mail WHERE mail=?)", i)
+        elif art == "antwort":
+            m = self.ids("SELECT y.id FROM mail x JOIN mail y ON y.antwort_auf=x.mid WHERE x.id=? AND x.mid<>''", i)
+        else:
+            wo = {"alle": "status<>'verworfen'", "hinweis": "status='hinweis'"}.get(art, f"art='{art}' AND status<>'verworfen'")
+            m = self.ids(f"WITH RECURSIVE n(x) AS (VALUES(?) UNION SELECT CASE WHEN a=n.x THEN b ELSE a END FROM n JOIN beziehung ON (a=n.x OR b=n.x) AND {wo} LIMIT 5000) SELECT x FROM n", i)
+        return m & ~menge([i])
 
     @staticmethod
     def _grenzen(x) -> tuple[str, str]:

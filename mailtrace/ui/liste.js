@@ -3,14 +3,17 @@ import { Z, el, t, zahl, mal, wann, groesse } from '/ui/kern.js';
 import { S, suche, nachladen, oben } from '/ui/suche.js';
 
 const FELD = { zitat: 'im Zitat', signatur: 'in der Signatur', personen: 'bei den Beteiligten', dateiname: 'im Dateinamen', anhang: 'im Anhang' };
-let rolle, innen, zeilen = [], hoehe = 60, holt = new Set(), aktiv = -1, waehle = () => {}, kopf;
+/** Spalten der Tabellenansicht: Überschrift, Breite, Inhalt. */
+export const SPALTEN = { wer: ['Von oder an', 'minmax(7rem,1.2fr)', z => z.richtung === 'gesendet' ? t('An {0}', z.an || '?') : z.von_name || z.von], an: ['An', 'minmax(6rem,1fr)', z => z.an], betreff: ['Betreff', 'minmax(8rem,2.4fr)', z => z.betreff || t('(ohne Betreff)')], vorschau: ['Textanfang', 'minmax(8rem,2.4fr)', z => z.vorschau], anhaenge: ['Anhänge', '4.5rem', z => z.anhaenge ? zahl(z.anhaenge) : ''], groesse: ['Größe', '5rem', z => groesse(z.groesse)], datum: ['Datum', '6.5rem', z => wann(z.gesendet)], status: ['Status', '7rem', z => [z.gelesen === 0 && t('ungelesen'), z.markiert && '★', z.frage && !z.beantwortet && t('offene Frage')].filter(Boolean).join(', ')] };
+const tabelle = () => Z.ansicht.dichte === 'tabelle' && S.einheit !== 'dokumente';
+let rolle, innen, zeilen = [], hoehe = 60, holt = new Set(), aktiv = -1, waehle = () => {}, kopf, spaltenkopf;
 export const beiWahl = f => { waehle = f; };
 
 export function liste() {
-  kopf = el('div', { klasse: 'listenkopf' }); innen = el('div', { style: 'position:relative' });
+  kopf = el('div', { klasse: 'listenkopf' }); spaltenkopf = el('div', { klasse: 'spaltenkopf', hidden: true }); innen = el('div', { style: 'position:relative' });
   rolle = el('div', { klasse: 'rolle', tabindex: '0', role: 'listbox', 'aria-label': t('Treffer'), onscroll: male, onkeydown: tasten }, innen);
   new ResizeObserver(() => male()).observe(rolle);
-  return [kopf, rolle];
+  return [kopf, spaltenkopf, rolle];
 }
 export function zeige(r) {
   zeilen = new Array(r.anzahl); r.zeilen.forEach((z, i) => { zeilen[i] = z; }); holt.clear(); aktiv = -1; rolle.scrollTop = 0; rolle.removeAttribute('aria-activedescendant');
@@ -22,11 +25,11 @@ export function zeige(r) {
 }
 export function masse() {
   const p = Z.ansicht.schrift, kompakt = Z.ansicht.dichte === 'kompakt', fund = oben().length > 0;
-  hoehe = Math.round(p * (S.einheit === 'dokumente' ? 5.1 : kompakt ? (fund ? 3.5 : 2.05) : Z.ansicht.dichte === 'luftig' ? 6 : 5.1));
+  hoehe = Math.round(p * (S.einheit === 'dokumente' ? 5.1 : kompakt ? (fund ? 3.5 : 2.05) : tabelle() ? 2.05 : Z.ansicht.dichte === 'luftig' ? 6 : 5.1));
   if (innen) { innen.className = 'dichte-' + (S.einheit === 'dokumente' ? 'normal' : Z.ansicht.dichte); innen.style.height = zeilen.length * hoehe + 'px'; }
 }
 export function male(ganz) {
-  if (!rolle) return; if (ganz === true) innen.replaceChildren();
+  if (!rolle) return; if (ganz === true) { innen.replaceChildren(); masse(); spaltenkopf.hidden = !tabelle(); spaltenkopf.style.gridTemplateColumns = raster(); spaltenkopf.replaceChildren(...Z.ansicht.spalten.filter(k => SPALTEN[k]).map(k => el('span', {}, t(SPALTEN[k][0])))); }
   if (!zeilen.length) { innen.replaceChildren(S.erg ? leer() : ''); innen.style.height = 'auto'; return; }
   const a = Math.max(0, Math.floor(rolle.scrollTop / hoehe) - 6), b = Math.min(zeilen.length, Math.ceil((rolle.scrollTop + rolle.clientHeight) / hoehe) + 6), da = new Map([...innen.children].map(k => [+k.dataset.i, k]));
   for (const [i, k] of da) if (i < a || i >= b) k.remove();
@@ -38,12 +41,14 @@ function leer() {
   const o = oben(); if (!o.length) return el('div', { klasse: 'leer' }, el('h2', {}, t('Hier sind noch keine Mails')), el('p', {}, t('Über „Mails einlesen“ oben rechts kommen Mails in diesen Bestand.')));
   return el('div', { klasse: 'leer' }, el('h2', {}, t('Keine Treffer')), el('p', { klasse: 'leise' }, t('In diesem Bestand passt nichts zu allen Bedingungen zugleich.')), o.length > 1 && el('div', { klasse: 'stapel', style: 'gap:.4rem' }, el('p', {}, t('Eine Bedingung weglassen:')), o.map((x, i) => el('button', { type: 'button', klasse: 'k', onclick: () => suche(o.filter((_, j) => j !== i).map(y => y.text).join(' ')) }, t('ohne „{0}“', x.text)))));
 }
+const raster = () => Z.ansicht.spalten.filter(k => SPALTEN[k]).map(k => SPALTEN[k][1]).join(' ');
 const stelle = f => f && [f.vor, f.teile.map(([x, m]) => m ? el('mark', {}, x) : x), f.nach];
 function eintrag(i) {
   const z = zeilen[i], stil = `top:${i * hoehe}px;height:${hoehe}px`;
   if (!z) return el('div', { klasse: 'z', style: stil, 'data-i': i, 'data-leer': '1' }, el('span'), el('span', { klasse: 'leise' }, '…'));
   const w = { id: 'z' + i, style: stil, 'data-i': i, role: 'option', 'aria-selected': String(i === aktiv), 'aria-setsize': zeilen.length, 'aria-posinset': i + 1, onclick: () => nimm(i) };
   if (S.einheit === 'dokumente') return el('div', { ...w, klasse: 'z' + (i === aktiv ? ' an' : '') }, el('span', { klasse: 'punkt' }), el('span', { klasse: 'wer' }, z.name), el('span', { klasse: 'wann' }, wann(z.gesendet)), el('span', { klasse: 'was' }, el('span', { klasse: 'leise' }, `${z.von_name || z.von}: ${z.betreff}`), el('span', { klasse: 'merk' }, groesse(z.groesse), z.mal > 1 && ', ' + t('{0}-mal', z.mal))), el('span', { klasse: 'vor' + (z.stelle ? ' fund' : '') }, z.stelle?.feld === 'anhang' ? stelle(z.stelle) : z.hinweis ? t(z.hinweis) : ''));
+  if (tabelle()) return el('div', { ...w, style: stil + ';grid-template-columns:' + raster(), klasse: 'z tab' + (i === aktiv ? ' an' : '') + (z.gelesen === 0 ? ' neu' : ''), title: z.betreff }, Z.ansicht.spalten.filter(k => SPALTEN[k]).map(k => el('span', {}, SPALTEN[k][2](z))));
   const raus = z.richtung === 'gesendet', f = (z.fundstellen || []).filter(x => x.feld !== 'betreff'), haupt = f[0], betreff = (z.fundstellen || []).find(x => x.feld === 'betreff');
   const wer = raus ? t('An {0}', z.an || '?') : z.von_name || z.von || t('ohne Absender');
   return el('div', { ...w, klasse: 'z' + (i === aktiv ? ' an' : '') + (z.gelesen === 0 ? ' neu' : '') + (raus ? ' raus' : ''), title: z.betreff }, el('span', { klasse: 'punkt', title: z.gelesen === 0 ? t('ungelesen') : raus ? t('von mir gesendet') : '' }), el('span', { klasse: 'wer' }, wer), el('span', { klasse: 'wann' }, wann(z.gesendet)),

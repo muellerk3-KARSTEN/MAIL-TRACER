@@ -44,8 +44,15 @@ def erledige(lauf, auftrag: dict) -> dict:
         return einlesen.baue_neu(lauf)
     if tun == "scans":
         with b.vorgang() as db:
-            db.execute("UPDATE anhang SET zustand='offen' WHERE zustand IN ('ohne_text','teilweise') AND endung IN ('pdf','png','jpg','jpeg','tif','tiff','bmp','webp','gif')")
+            db.execute("UPDATE anhang SET zustand='offen' WHERE " + einlesen.SCANS)
+            db.execute("DELETE FROM dokument WHERE sha IN (SELECT sha FROM anhang WHERE zustand='offen')")
+        lauf.ocr = True
         return lauf.abschluss()
+    if tun == "verknuepfen":
+        from . import wissen
+        lauf.phase = "verknuepft"
+        wissen.verknuepfe(b)
+        return {**lauf.zahl, "abgebrochen": False}
     if tun == "auswerten":
         return lauf.abschluss()
     raise ValueError(tun)

@@ -134,8 +134,11 @@ def ist_bestand(root: Path) -> bool:
     return (Path(root) / "bestand.json").is_file()
 
 
-def anlegen(root: Path, name: str, passwort: str = "") -> "Bestand":
+def anlegen(root: Path, name: str, passwort: str = "", zweck: str = "", freigabe: str = "") -> "Bestand":
+    """zweck: privat, dienstlich oder probe. Dienstliches braucht ein Passwort und einen Vermerk zur betrieblichen Freigabe."""
     root = Path(root)
+    if zweck == "dienstlich" and (not passwort or len(freigabe.strip()) < 8):
+        raise MailFehler("Für dienstliche Mails braucht es ein Passwort und die Angabe, wer die Verarbeitung wann freigegeben hat.")
     if ist_bestand(root):
         raise MailFehler("In diesem Ordner liegt schon ein Bestand. Bitte öffnen oder einen anderen Ordner wählen.")
     if root.exists() and any(root.iterdir()):
@@ -147,14 +150,17 @@ def anlegen(root: Path, name: str, passwort: str = "") -> "Bestand":
     except OSError as f:
         raise MailFehler("Der Ordner lässt sich nicht anlegen: {0}.", f.strerror or type(f).__name__) from f
     schluessel = krypto.neuer_schluessel() if passwort else None
-    info = {"programm": "mailtrace", "fassung": FASSUNG, "id": uuid.uuid4().hex, "name": name.strip() or "Meine Mails", "angelegt": jetzt(),
+    info = {"programm": "mailtrace", "fassung": FASSUNG, "id": uuid.uuid4().hex, "name": name.strip() or "Meine Mails", "angelegt": jetzt(), "zweck": zweck,
             "huelle": krypto.huelle(passwort, schluessel) if schluessel else None}
     # Erst die Datenbank, dann bestand.json: Bricht es dazwischen ab, gilt der Ordner nicht als Bestand.
     db = _verbinde(root / "bestand.db", schluessel)
     db.executescript(SCHEMA + f"PRAGMA user_version={FASSUNG};")
     db.close()
     schreibe_json(root / "bestand.json", info)
-    return Bestand(root, info, schluessel)
+    b = Bestand(root, info, schluessel)
+    if freigabe.strip():
+        b.setze_einstellung("freigabe", {"text": freigabe.strip()[:1000], "zeit": jetzt()})     # im geschützten Teil
+    return b
 
 
 def oeffne(root: Path, passwort: str | None = None) -> "Bestand":

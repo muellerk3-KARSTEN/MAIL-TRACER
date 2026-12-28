@@ -82,6 +82,18 @@ def veraltet(b: Bestand) -> bool:
     return b.einstellung("regeln", 0) < erkennung.REGELN and bool(b.wert("SELECT 1 FROM mail LIMIT 1"))
 
 
+def verknuepfe(b: Bestand, lauf=None) -> None:
+    """Nur Beziehungen und Vorgänge, nach einer Entscheidung des Menschen."""
+    lage = _Lage(b, {a.lower() for a in b.einstellung("eigene_adressen", [])})
+    _schreibe(b, lage, [*_nummern(b, lage), *_dateien(b, lage), *_fassungen(b, lage), *_folgen(b, lage)])
+    _worte_je_vorgang(b)
+
+
+def _worte_je_vorgang(b: Bestand) -> None:
+    with b.vorgang() as db:
+        db.execute("UPDATE vorgang SET worte=coalesce((SELECT json_group_array(w) FROM (SELECT max(s.wort) w, sum(s.gewicht) g FROM schlagwort s WHERE s.gespraech IN (SELECT m.gespraech FROM mail m JOIN vorgang_mail x ON x.mail=m.id WHERE x.vorgang=vorgang.id) GROUP BY s.stamm ORDER BY g DESC LIMIT 5)),'[]')")
+
+
 def berechne(b: Bestand, lauf=None) -> None:
     def schritt(name, von=0):
         if lauf:
@@ -144,9 +156,9 @@ def _dokumente(b: Bestand, lauf) -> bool:
 class _Lage:
     """Was mehrere Schritte brauchen: Mails, Gespräche, Beteiligte."""
 
-    def __init__(self, b: Bestand, eigene: set[str]):
+    def __init__(self, b: Bestand, eigene: set[str], nur: list[int] | None = None):
         self.eigene = eigene
-        self.mail = {z[0]: z[1:] for z in b.zeilen("SELECT id, gespraech, von, gesendet, liste, thema, abdruck, betreff, antwort_auf, anhaenge FROM mail")}
+        self.mail = {z[0]: z[1:] for z in b.zeilen("SELECT id, gespraech, von, gesendet, liste, thema, abdruck, betreff, antwort_auf, anhaenge FROM mail" + (f" WHERE id IN ({','.join('?' * len(nur))})" if nur else ""), *(nur or ()))}
         self.gespraech: dict[int, list[int]] = defaultdict(list)
         for i, m in self.mail.items():
             self.gespraech[m[0]].append(i)
@@ -154,7 +166,7 @@ class _Lage:
             g.sort(key=lambda i: (self.mail[i][2] or "9", i))
         self.partner: dict[int, set[str]] = defaultdict(set)
         merk: dict[str, str] = {}
-        for m, a in b.zeilen("SELECT DISTINCT mail, adresse FROM adresse WHERE adresse<>'' AND rolle<>'antwort'"):
+        for m, a in b.zeilen("SELECT DISTINCT mail, adresse FROM adresse WHERE adresse<>'' AND rolle<>'antwort'" + (f" AND mail IN ({','.join('?' * len(nur))})" if nur else ""), *(nur or ())):
             p = merk.get(a) or merk.setdefault(a, partei(a, eigene))
             if p != "ich" and m in self.mail:
                 self.partner[self.mail[m][0]].add(p)
@@ -492,6 +504,10 @@ def bewerte(liste: list[dict], adressaten: dict, antworten: dict, taten: dict) -
         a.update(stand="", durch=0, grund="", gegen=[], sachen=aussagen.sachwoerter(a["text"]))
         if a["art"] == "erledigt" and a["regel"] == "Anlage":
             a["art"] = "beilage"            # Ergebnis eines früheren Laufs: neu beurteilen
+    # „Das mache ich gern“ nennt die Sache nicht. Gemeint ist, was dieselbe Mail sonst zusagt.
+    for a in liste:
+        if a["art"] == "zusage" and not a["sachen"]:
+            a["sachen"] = set().union(*(x["sachen"] for x in liste if x["mail"] == a["mail"] and x["art"] == "zusage"))
     daten = {a["id"]: {m[0] for m in re.finditer(r"\d{1,2}\.\d{1,2}\.\d{4}|\d+[.,]\d{2}\b", a["text"])} for a in liste}
     gilt = [a for a in liste if a["urteil"] != "verworfen"]
     for i, z in enumerate(liste):
@@ -586,7 +602,7 @@ def _widersprueche(b: Bestand, lage: _Lage, vid: int, mails: list[int], kanten: 
         for (m1, x), (m2, y) in zip(reihe, reihe[1:]):
             if x[0] != y[0] and not _verschiedene_rechnungen(b, m1, m2):
                 aus.append((vid, m1, m2, "betrag", x[1], y[1], e, "hinweis"))
-                gemeldet.add(frozenset((x[0], y[0])))
+                gemeldet.add((m2, frozenset((x[0], y[0]))))
     # 3. „vereinbart waren …“ gegen den Betrag, den die andere Seite zuletzt genannt hat
     for m in mails:
         for zahl, wae, von, _, _, s in stellen[m]:
@@ -595,7 +611,7 @@ def _widersprueche(b: Bestand, lage: _Lage, vid: int, mails: list[int], kanten: 
             ich = partei(lage.mail[m][1], lage.eigene)
             for m0 in reversed([x for x in mails if zeit[x] < zeit[m] and partei(lage.mail[x][1], lage.eigene) != ich and any(z[1] == wae for z in stellen[x])]):
                 andere = [z for z in stellen[m0] if z[1] == wae]
-                if all(z[0] != zahl for z in andere) and frozenset((andere[0][0], zahl)) not in gemeldet:
+                if all(z[0] != zahl for z in andere) and (m, frozenset((andere[0][0], zahl))) not in gemeldet:
                     aus.append((vid, m0, m, "vereinbart", andere[0][5], s, "", "hinweis"))
                 break
     # 4. gleicher Termin, anderer Tag
@@ -683,4 +699,4 @@ def _schlagwoerter(b: Bestand, lauf) -> None:
     with b.vorgang() as db:
         db.execute("DELETE FROM schlagwort WHERE gespraech NOT IN (SELECT gespraech FROM mail)")
         db.execute("INSERT INTO einstellung SELECT 'schlagwort_bis', coalesce(max(id),0) FROM mail WHERE true ON CONFLICT(id) DO UPDATE SET wert=excluded.wert")
-        db.execute("UPDATE vorgang SET worte=coalesce((SELECT json_group_array(w) FROM (SELECT max(s.wort) w, sum(s.gewicht) g FROM schlagwort s WHERE s.gespraech IN (SELECT m.gespraech FROM mail m JOIN vorgang_mail x ON x.mail=m.id WHERE x.vorgang=vorgang.id) GROUP BY s.stamm ORDER BY g DESC LIMIT 5)),'[]')")
+    _worte_je_vorgang(b)

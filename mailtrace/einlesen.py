@@ -6,7 +6,6 @@ Doppeltes wird zu einer Nachricht mit mehreren Fundorten. Gelöscht wird beim Ei
 """
 from __future__ import annotations
 
-import datetime as dt
 import hashlib
 import io
 import json
@@ -20,6 +19,8 @@ from .speicher import Bestand, jetzt, packe
 
 log = logging.getLogger("mailtrace")
 BUENDEL, SEKUNDEN = 400, 2.0
+# Kleine und eingebettete Bilder sind Logos, keine Schreiben.
+SCANS = "eingebettet=0 AND groesse>8000 AND hinweis NOT LIKE '%exterkennung hat keinen%' AND ((zustand='ohne_text' AND endung IN ('pdf','png','jpg','jpeg','tif','tiff','bmp','webp')) OR (zustand='teilweise' AND endung='pdf'))"
 UNGELESEN = "('offen','ohne_text','verschluesselt','fehler','nicht_unterstuetzt','zu_gross','teilweise')"
 
 
@@ -31,6 +32,7 @@ class Lauf:
         self.phase, self.menge, self.von, self.jetzt = "sucht", 0, 0, ""
         self.zahl = {"neu": 0, "doppelt": 0, "unveraendert": 0, "geloescht": 0, "fehler": 0, "anhaenge": 0, "dateien": 0, "gesperrt": 0, "bewegt": 0}
         self.fremd: list[dict] = []
+        self.ocr = False
 
     def abbrechen(self):
         self.halt = True
@@ -299,12 +301,12 @@ class Lauf:
                     r = self.b.zeilen("SELECT zustand, hinweis, f_text(text) FROM anhang WHERE sha=? AND endung=? AND zustand<>'offen' LIMIT 1", sha, endung)
                     if r:
                         r = r[0]
-                    elif not auslesen.art(endung, typ) or auslesen.art(endung, typ) == "bild":
+                    elif not auslesen.art(endung, typ) or (auslesen.art(endung, typ) == "bild" and not self.ocr):
                         r = auslesen.lies(b"", endung, typ)
                     else:
                         if baum is None:
                             baum = anhangdaten(self.b, mail)
-                        r = leser.lies(baum.get(nr, b""), endung, typ)
+                        r = leser.lies(baum.get(nr, b""), endung, typ, self.ocr)
                     ergebnis.append((aid, name, r))
                     self.menge += 1
                     self.zahl["anhaenge"] += 1

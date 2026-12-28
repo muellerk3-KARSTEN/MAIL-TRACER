@@ -22,18 +22,22 @@ FELDER = {
     "betreff": ("text", "subject asunto"), "text": ("text", "body cuerpo inhalt"), "zitat": ("text", "quote cita"), "signatur": ("text", "signature firma"),
     "anhang": ("text", "attachment adjunto"), "datei": ("text", "filename file archivo dateiname"),
     "von": ("person", "from de absender"), "an": ("person", "to para empfaenger empfänger"), "cc": ("person", ""), "bcc": ("person", ""), "beteiligt": ("person", "person participant participante"),
-    "domain": ("domain", "dominio"), "konto": ("name", "quelle account source cuenta"), "ordner": ("name", "folder carpeta"), "label": ("name", "etiqueta kategorie"),
+    "domain": ("domain", "dominio unternehmen company empresa"), "konto": ("name", "quelle account source cuenta"), "ordner": ("name", "folder carpeta"), "label": ("name", "etiqueta kategorie"),
     "datum": ("zeit", "date fecha gesendet sent"), "empfangen": ("zeit", "received recibido"), "ereignis": ("zeit", "event evento"), "frist": ("zeit", "deadline due plazo"),
     "betrag": ("geld", "amount importe"), "nummer": ("nummer", "number numero número referenz reference"), "groesse": ("groesse", "größe size tamaño tamano"),
     "typ": ("typ", "type tipo"), "hat": ("hat", "has tiene"), "ist": ("ist", "is es"), "gespraech": ("id", "gespräch thread conversacion conversación"),
+    "vorgang": ("id", "matter expediente akte"), "thema": ("name", "topic tema"), "bezug": ("bezug", "related relacion relación"), "beleg": ("beleg", "evidence prueba"),
 }
 ALIAS = {n: k for k, (_, a) in FELDER.items() for n in (k, *a.split())}
-HAT = {"anhang": "attachment adjunto", "frage": "question pregunta", "frist": "deadline plazo", "betrag": "amount importe", "nummer": "number numero número", "cc": "", "bcc": "", "label": "etiqueta"}
+HAT = {"anhang": "attachment adjunto", "frage": "question pregunta", "frist": "deadline plazo", "betrag": "amount importe", "nummer": "number numero número", "cc": "", "bcc": "", "label": "etiqueta",
+       "zusage": "commitment compromiso", "bitte": "ask petición peticion", "entscheidung": "decision decisión", "widerruf": "withdrawal retirada", "erledigt": "completion cumplimiento", "offenes": "open pendiente", "widerspruch": "contradiction contradicción contradiccion", "vorgang": "matter expediente"}
 IST = {"gelesen": "read leido leído", "ungelesen": "unread noleido", "markiert": "starred flagged destacado", "gesendet": "sent enviado", "empfangen": "received recibido", "rundmail": "newsletter list boletin boletín",
        "beantwortet": "answered respondido", "unbeantwortet": "unanswered sinrespuesta", "mehrfach": "duplicate duplicado", "verschwunden": "vanished desaparecido", "unlesbar": "unreadable ilegible", "mangelhaft": "defective defectuoso"}
 TYPEN = {"pdf": "pdf", "word": "docx docm doc odt rtf dotx", "excel": "xlsx xlsm xls ods csv xltx", "powerpoint": "pptx pptm ppt odp ppsx", "bild": "png jpg jpeg gif tif tiff bmp webp heic heif svg", "archiv": "zip 7z rar gz tar",
          "nachricht": "eml msg", "kalender": "ics", "text": "txt md log html htm xml json"}
-_wahl = {"hat": HAT, "ist": IST}
+BELEG = {"belegt": "documented probado", "hinweis": "hint indicio", "bestaetigt": "bestätigt confirmed confirmado"}
+BEZUG = {"alle": "all todos", "nummer": "number numero número", "datei": "file archivo", "fassung": "version versión", "antwort": "reply respuesta", "vorgang": "matter expediente", "hinweis": "hint indicio"}
+_wahl = {"hat": HAT, "ist": IST, "beleg": BELEG}
 
 
 class AbfrageFehler(MailFehler):
@@ -181,7 +185,7 @@ def blatt(feld: str | None, w: str, folge: bool = False, p: int = 0) -> dict:
         return {**x, "feld": feld} if feld else x
     if not w.strip():
         raise AbfrageFehler("Nach „{0}:“ fehlt der Wert.", p, 1, (feld,))
-    if sorte in ("hat", "ist"):
+    if sorte in ("hat", "ist", "beleg"):
         z = next((k for k, a in _wahl[sorte].items() if w.lower() == k or w.lower() in a.split()), None)
         if not z:
             raise AbfrageFehler("„{0}“ gibt es nicht. Möglich sind: {1}.", p, len(w), (f"{feld}:{w}", ", ".join(_wahl[sorte])))
@@ -206,7 +210,13 @@ def blatt(feld: str | None, w: str, folge: bool = False, p: int = 0) -> dict:
     if sorte == "nummer" and not re.search(r"[0-9A-Za-z]", w):
         raise AbfrageFehler("Diese Nummer enthält keine Ziffern oder Buchstaben.", p, len(w))
     if sorte == "id" and not w.isdigit():
-        raise AbfrageFehler("Ein Gespräch wird mit seiner Nummer angegeben.", p, len(w))
+        raise AbfrageFehler("Gespräche und Vorgänge werden mit ihrer Nummer angegeben.", p, len(w))
+    if sorte == "bezug":
+        m = re.fullmatch(r"(?:(\w+)/)?(\d+)", w)
+        art = next((k for k, a in BEZUG.items() if m and (m[1] or "alle").lower() in (k, *a.split())), None)
+        if not art:
+            raise AbfrageFehler("„{0}“ ist hier nicht lesbar. Beispiele: {1}.", p, len(w), (w, "bezug:nummer/12, bezug:datei/12, bezug:antwort/12"))
+        w = f"{art}/{m[2]}"
     return {"art": "feld", "feld": feld, "wert": w}
 
 

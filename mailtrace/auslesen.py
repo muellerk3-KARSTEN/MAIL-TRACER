@@ -47,6 +47,52 @@ def art(endung: str, typ: str) -> str:
 
 
 # ---------------------------------------------------------------- im Hilfsprozess
+def texterkennung() -> tuple[str, str]:
+    """(Programm, Sprachen) einer vorhandenen Tesseract-Installation, sonst leer. MailTrace bringt selbst keine mit."""
+    import shutil
+    p = shutil.which("tesseract") or next((str(q) for v in ("ProgramFiles", "LOCALAPPDATA") if (q := Path(os.environ.get(v, "")) / "Tesseract-OCR" / "tesseract.exe").is_file()), "")
+    if not p:
+        return "", ""
+    try:
+        r = subprocess.run([p, "--list-langs"], capture_output=True, text=True, timeout=20, **({"creationflags": 0x08000000} if os.name == "nt" else {}))
+    except (OSError, subprocess.SubprocessError):
+        return "", ""
+    da = set((r.stdout + r.stderr).split())
+    return p, "+".join(s for s in ("deu", "eng", "spa") if s in da)
+
+
+def _ocr(bild: bytes, programm: str, sprachen: str) -> str:
+    r = subprocess.run([programm, "stdin", "stdout", "-l", sprachen, "--psm", "3"], input=bild, capture_output=True, timeout=120, env={**os.environ, "OMP_THREAD_LIMIT": "1"}, **({"creationflags": 0x08000000} if os.name == "nt" else {}))
+    return r.stdout.decode("utf-8", "replace").strip()
+
+
+def mit_ocr(d: bytes, endung: str, typ: str) -> tuple[str, str, str]:
+    """Bilder und eingescannte PDF-Seiten mit Tesseract lesen. Höchstens 40 Seiten."""
+    programm, sprachen = texterkennung()
+    if not programm or not sprachen:
+        return lies(d, endung, typ)
+    try:
+        if art(endung, typ) == "bild":
+            text = _ocr(d, programm, sprachen)
+        else:
+            import pypdfium2 as pdfium
+            pdf, teile = pdfium.PdfDocument(d), []
+            for i in range(min(len(pdf), 40)):
+                t = pdf[i].get_textpage().get_text_bounded()
+                if len(t.strip()) < 15:
+                    bm = pdf[i].render(scale=min(3.0, 3500 / max(pdf[i].get_size())), grayscale=True)
+                    zeilen = bytes(bm.buffer)
+                    roh = b"".join(zeilen[y * bm.stride:y * bm.stride + bm.width] for y in range(bm.height))
+                    t = _ocr(b"P5 %d %d 255\n" % (bm.width, bm.height) + roh, programm, sprachen)
+                teile.append(t)
+            text = "\n".join(teile)
+    except Exception:
+        return lies(d, endung, typ)
+    from .nachricht import sauber
+    text = sauber(text).strip()
+    return ("gelesen", "Text aus der Texterkennung. Er kann Lesefehler enthalten.", text[:MAX_TEXT]) if len(text) >= 3 else ("ohne_text", "Auch die Texterkennung hat keinen Text gefunden.", "")
+
+
 def _pdf(d: bytes) -> tuple[str, str, str]:
     import pypdfium2 as pdfium
     try:
@@ -205,7 +251,7 @@ def hilfsprozess() -> int:
     while k := ein.read(4):
         a = json.loads(ein.read(struct.unpack(">I", k)[0]))
         d = ein.read(a["laenge"])
-        r = json.dumps(lies(d, a["endung"], a["typ"])).encode()
+        r = json.dumps((mit_ocr if a.get("ocr") else lies)(d, a["endung"], a["typ"])).encode()
         aus.write(struct.pack(">I", len(r)) + r)
         aus.flush()
     return 0
@@ -220,8 +266,8 @@ class Leser:
         self.p = subprocess.Popen([sys.executable, "-m", "mailtrace", "auslesen"], stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL,
                                   cwd=str(Path(__file__).resolve().parent.parent), **({"creationflags": 0x08000000} if os.name == "nt" else {}))
 
-    def lies(self, d: bytes, endung: str, typ: str) -> tuple[str, str, str]:
-        if art(endung, typ) in ("", "bild") or len(d) > MAX_DATEI:
+    def lies(self, d: bytes, endung: str, typ: str, ocr: bool = False) -> tuple[str, str, str]:
+        if art(endung, typ) in (("",) if ocr else ("", "bild")) or len(d) > MAX_DATEI:
             return lies(d, endung, typ)
         if not self.p or self.p.poll() is not None:
             self._start()
@@ -231,10 +277,10 @@ class Leser:
         def abbruch():
             zu_lang.append(1)
             p.kill()
-        uhr = threading.Timer(ZEIT, abbruch)
+        uhr = threading.Timer(900 if ocr else ZEIT, abbruch)
         uhr.start()
         try:
-            a = json.dumps({"endung": endung, "typ": typ, "laenge": len(d)}).encode()
+            a = json.dumps({"endung": endung, "typ": typ, "laenge": len(d), "ocr": ocr}).encode()
             p.stdin.write(struct.pack(">I", len(a)) + a + d)
             p.stdin.flush()
             k = p.stdout.read(4)

@@ -11,15 +11,12 @@ import nh3
 
 from . import nachricht, suche
 from .einlesen import anhangdaten
-from .erkennung import kompakt
 from .speicher import Bestand
-from .woerter import zerlege
 
 GEFAEHRLICH = set("exe com scr bat cmd ps1 vbs vbe js jse wsf wsh msi msp hta lnk pif cpl jar reg dll sys iso img vhd vhdx appx msix application gadget inf scf url docm xlsm pptm dotm xltm xlam one sh py".split())
 STIL = {"color", "background-color", "font-weight", "font-style", "font-size", "font-family", "text-align", "text-decoration", "line-height", "padding", "padding-left", "padding-right", "padding-top", "padding-bottom",
         "margin", "margin-left", "margin-right", "margin-top", "margin-bottom", "border", "border-top", "border-bottom", "border-left", "border-right", "border-collapse", "border-color", "border-radius", "width", "max-width", "vertical-align", "white-space"}
 MARKEN = set("a abbr b blockquote br caption center code col colgroup dd del div dl dt em font h1 h2 h3 h4 h5 h6 hr i img ins li ol p pre q s small span strike strong sub sup table tbody td tfoot th thead tr tt u ul".split())
-KENNZEICHEN = re.compile(r"\b(?=[\w./-]*\d)[A-Za-z0-9]+(?:[-/.][A-Za-z0-9]+)+\b|\b[A-Z]{1,5}\d{4,}\b|\b\d{6,}\b")
 HTML_CSP = "default-src 'none'; style-src 'unsafe-inline'; img-src data:; form-action 'none'; base-uri 'none'; frame-ancestors 'self'; sandbox"
 
 
@@ -90,7 +87,7 @@ def nachricht_fuers_fenster(b: Bestand, id: int, begriffe: list[dict] | None = N
     for a in m["anhaenge_liste"]:
         a["gefaehrlich"] = a["endung"] in GEFAEHRLICH or bool(re.search(r"\.(pdf|docx?|xlsx?|jpg|png|txt)\s*\.\w{2,4}$", a["name"], re.I) and a["endung"] in GEFAEHRLICH)
     m["fundorte"] = b.alle("SELECT q.name quelle, o.pfad ordner, d.pfad datei, f.stelle, f.labels, f.sha FROM fundort f JOIN ordner o ON o.id=f.ordner JOIN quelle q ON q.id=o.quelle JOIN datei d ON d.id=f.datei WHERE f.mail=? ORDER BY f.id", id)
-    m["funde"] = b.alle("SELECT f.art, f.wert, f.norm, f.feld, f.methode, f.sicher, f.anhang, a.name datei FROM fund f LEFT JOIN anhang a ON a.id=f.anhang WHERE f.mail=? ORDER BY f.id LIMIT 400", id)
+    m["funde"] = b.alle("SELECT f.art, f.wert, f.norm, f.feld, f.methode, f.sicher, f.anhang, a.name datei FROM fund f LEFT JOIN anhang a ON a.id=f.anhang WHERE f.mail=? AND f.art<>'kennzeichen' ORDER BY f.id LIMIT 400", id)
     roh = b.original(m["sha"])
     baum = message_from_bytes(roh)
     htm = "\n".join(nachricht._rumpf(t) for t in nachricht.teile(baum) if t.get_content_type() == "text/html" and not t.get_filename())
@@ -101,43 +98,10 @@ def nachricht_fuers_fenster(b: Bestand, id: int, begriffe: list[dict] | None = N
     m["gespraech_liste"] = b.alle("SELECT id, betreff, von, von_name, gesendet, richtung, anhaenge, vorschau FROM mail WHERE gespraech=? ORDER BY gesendet='', gesendet, id LIMIT 300", m["gespraech"])
     m["fehlend"] = b.wert("SELECT count(*) FROM fehlend WHERE gespraech=?", m["gespraech"])
     m["fehlt_vorgaenger"] = bool(m["antwort_auf"] and b.wert("SELECT 1 FROM fehlend WHERE mid=?", m["antwort_auf"]))
-    m["verwandt"] = verwandt(b, m)
     m["begriffe"] = begriffe or []
     m["fundstellen"] = suche.fundstellen(b, id, m["betreff"], begriffe) if begriffe else []
     m["zwilling"] = b.wert("SELECT count(*) FROM mail WHERE mid=? AND id<>?", m["mid"], id) if m["mid"] else 0
     return m
-
-
-def verwandt(b: Bestand, m: dict) -> list[dict]:
-    """Andere Gespräche, die zum selben Vorgang gehören könnten. Jede Zeile nennt ihren Grund.
-
-    Gleiche Nummer gilt als belegter Zusammenhang, gleicher Betreff mit gleichen Beteiligten nur als Hinweis.
-    Nummern, die in sehr vielen Mails stehen (etwa die eigene Kundennummer in jeder Fußzeile), zählen nicht.
-    """
-    aus: dict[int, dict] = {}
-    nummern = {n: w for _, n, w in b.zeilen("SELECT art, norm, min(wert) FROM fund WHERE mail=? AND (art LIKE 'referenz:%' OR art='iban') GROUP BY art, norm LIMIT 40", m["id"])}
-    # Nummern ohne „Nr.“ davor zählen, wenn eine andere Mail sie ausdrücklich als Nummer nennt.
-    text = m["betreff"] + "\n" + "\n".join(t for a, t in m["abschnitte"] if a != "zitat")
-    for w in list(dict.fromkeys(KENNZEICHEN.findall(text)))[:60]:
-        if (n := kompakt(w)) not in nummern and len(n) >= 5 and b.wert("SELECT 1 FROM fund WHERE art LIKE 'referenz:%' AND norm=? AND sicher=1 LIMIT 1", n):
-            nummern[n] = w
-    for norm, wert in nummern.items():
-        if len(norm) < 5:
-            continue
-        andere = {z[0] for z in b.zeilen("SELECT DISTINCT mail FROM fund WHERE norm=? AND (art LIKE 'referenz:%' OR art='iban') LIMIT 400", norm)}
-        andere |= {z[0] for z in b.zeilen("SELECT rowid FROM volltext WHERE volltext MATCH ? LIMIT 400", '"' + " ".join(zerlege(wert)) + '"')}
-        andere = {z[0] for z in b.zeilen(f"SELECT id FROM mail WHERE gespraech<>? AND id IN ({','.join('?' * len(andere))})", m["gespraech"], *andere)}
-        if len(andere) <= 60:
-            for i in andere:
-                aus.setdefault(i, {"id": i, "gruende": [], "belegt": True})["gruende"].append({"art": "nummer", "wert": wert})
-    if len(m["thema"]) >= 8:
-        for i, in b.zeilen("SELECT DISTINCT x.id FROM mail x JOIN adresse a ON a.mail=x.id WHERE x.thema=? AND x.gespraech<>? AND x.liste=0 AND a.adresse<>'' AND a.adresse IN (SELECT adresse FROM adresse WHERE mail=?) "
-                           "AND a.adresse NOT IN (SELECT value FROM json_each(coalesce((SELECT wert FROM einstellung WHERE id='eigene_adressen'),'[]'))) LIMIT 40", m["thema"], m["gespraech"], m["id"]):
-            aus.setdefault(i, {"id": i, "gruende": [], "belegt": False})["gruende"].append({"art": "betreff"})
-    if not aus:
-        return []
-    z = {r["id"]: r for r in b.alle(f"SELECT id, betreff, von, von_name, gesendet, gespraech FROM mail WHERE id IN ({','.join('?' * len(aus))})", *aus)}
-    return sorted(({**z[i], **v} for i, v in aus.items()), key=lambda r: (not r["belegt"], r["gesendet"]))[:60]
 
 
 def anhang(b: Bestand, aid: int) -> tuple[str, bytes] | None:

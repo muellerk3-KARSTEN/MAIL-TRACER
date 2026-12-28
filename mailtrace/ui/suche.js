@@ -3,17 +3,20 @@ import { Z, el, knopf, t, zahl, mal, ruf, melde, sprache } from '/ui/kern.js';
 
 export const S = { text: '', baum: null, einheit: 'mails', sortierung: 'datum', ungewisse: false, erg: null, nav: null };
 export const FELDNAMEN = { betreff: 'Betreff', text: 'Eigener Text', zitat: 'Zitierter Text', signatur: 'Signatur', anhang: 'Anhangsinhalt', datei: 'Dateiname', von: 'Von', an: 'An', cc: 'CC', bcc: 'BCC', beteiligt: 'Beteiligt', domain: 'Domain', konto: 'Konto', ordner: 'Ordner', label: 'Label',
-  datum: 'Gesendet am', empfangen: 'Empfangen am', ereignis: 'Datum im Text', frist: 'Frist im Text', betrag: 'Betrag', nummer: 'Nummer', groesse: 'Größe', typ: 'Anhangstyp', hat: 'Enthält', ist: 'Status', gespraech: 'Gespräch', status: 'Status' };
+  datum: 'Gesendet am', empfangen: 'Empfangen am', ereignis: 'Datum im Text', frist: 'Frist im Text', betrag: 'Betrag', nummer: 'Nummer', groesse: 'Größe', typ: 'Anhangstyp', hat: 'Enthält', ist: 'Status', gespraech: 'Gespräch', vorgang: 'Vorgang', thema: 'Schlagwort', bezug: 'Verbunden mit Mail', beleg: 'Belegstatus', status: 'Status' };
 export const WERTE = { gelesen: 'gelesen', ungelesen: 'ungelesen', markiert: 'markiert', gesendet: 'gesendet', empfangen: 'empfangen', rundmail: 'Rundmail', beantwortet: 'beantwortet', unbeantwortet: 'ohne erkennbare Antwort', mehrfach: 'mehrfach abgelegt', verschwunden: 'nicht mehr in der Quelle', unlesbar: 'mit unlesbarem Anhang', mangelhaft: 'mit Aufbaufehlern',
-  anhang: 'Anhang', frage: 'Frage', frist: 'Frist', betrag: 'Betrag', nummer: 'Nummer', cc: 'CC', bcc: 'BCC', label: 'Label', bild: 'Bild', archiv: 'Archiv (ZIP)', nachricht: 'E-Mail', kalender: 'Kalender', text: 'Text', excel: 'Excel, Tabelle', word: 'Word, Text', pdf: 'PDF', powerpoint: 'PowerPoint' };
+  anhang: 'Anhang', frage: 'Frage', frist: 'Frist', betrag: 'Betrag', nummer: 'Nummer', cc: 'CC', bcc: 'BCC', label: 'Label', zusage: 'Zusage', bitte: 'Bitte', entscheidung: 'Entscheidung', widerruf: 'Widerruf, Änderung', erledigt: 'Vollzug', offenes: 'Offenes', widerspruch: 'möglicher Widerspruch', vorgang: 'Vorgang', belegt: 'belegt', hinweis: 'nur Hinweis', bestaetigt: 'von dir bestätigt', bild: 'Bild', archiv: 'Archiv (ZIP)', nachricht: 'E-Mail', kalender: 'Kalender', text: 'Text', excel: 'Excel, Tabelle', word: 'Word, Text', pdf: 'PDF', powerpoint: 'PowerPoint' };
 const MODI = { normal: 'mit Wortformen', genau: 'genau dieses Wort', tolerant: 'mit Tippfehlern', anfang: 'als Wortanfang', teil: 'als Wortteil', folge: 'als Wortfolge' };
-const HINWEISE = { unbeantwortet: 'Ohne erkennbare Antwort heißt: In diesem Bestand liegt keine. Es kann trotzdem eine geben, zum Beispiel am Telefon oder in einem anderen Postfach.', zu_viele_formen: 'Sehr viele passende Wörter: Gesucht wurde mit den 800 kürzesten.', nahe_begrenzt: 'Beim Wortabstand wurden je Wort nur die ersten 40 Wortformen geprüft.' };
+const HINWEISE = { unbeantwortet: 'Ohne erkennbare Antwort heißt: In diesem Bestand liegt keine. Es kann trotzdem eine geben, zum Beispiel am Telefon oder in einem anderen Postfach.', zu_viele_formen: 'Sehr viele passende Wörter: Gesucht wurde mit den 800 kürzesten.', offenes: 'Offen heißt: In diesem Bestand steht kein Vollzug. Vielleicht wurde es am Telefon oder an anderer Stelle erledigt.', nahe_begrenzt: 'Beim Wortabstand wurden je Wort nur die ersten 40 Wortformen geprüft.' };
 
-let neu = () => {}, feld, marken, bauKasten, bauOffen = false, reihe = 0, uhr, vorschlagKasten, wahl = -1;
+let neu = () => {}, zuMails = () => {}, feld, marken, bauKasten, bauOffen = false, reihe = 0, uhr, vorschlagKasten, wahl = -1;
 export const beiTreffern = f => { neu = f; };
+export const beiMailwunsch = f => { zuMails = f; };
+let gegen = '';
 
 export async function suche(text, mehr = {}) {
   if (text != null && typeof text === 'string') { S.text = text; if (feld && feld.value !== text) feld.value = text; }
+  if (mehr.zuMails) zuMails();
   Object.assign(S, { ungewisse: false }, mehr);
   const nr = ++reihe;
   let r;
@@ -54,8 +57,10 @@ export function inWorten(x) {
   if (x.art === 'folge') return `${f}„${x.text}“`;
   if (x.art === 'wort') return f + x.text + (x.modus === 'normal' ? '' : ` (${t(MODI[x.modus])})`);
   if (x.feld === 'gespraech') return t('dieses Gespräch');
+  if (x.feld === 'vorgang') return t('dieser Vorgang');
+  if (x.feld === 'bezug') return `${t('verbunden mit Mail {0}', x.wert.split('/')[1])} (${t({ alle: 'jede Verbindung', nummer: 'gleiche Nummer', datei: 'dieselbe Datei', fassung: 'ähnliches Dokument', antwort: 'Antwort darauf', vorgang: 'gleicher Vorgang', hinweis: 'nur Hinweise' }[x.wert.split('/')[0]])})`;
   if (x.vergleich === '..') return `${f}${x.wert || '…'} – ${x.bis || '…'}`;
-  return f + (x.vergleich && x.vergleich !== '=' ? { '>=': t('ab'), '<=': t('bis'), '>': t('über'), '<': t('unter') }[x.vergleich] + ' ' : '') + (WERTE[x.wert] && ['hat', 'ist', 'typ'].includes(x.feld) ? t(WERTE[x.wert]) : x.wert);
+  return f + (x.vergleich && x.vergleich !== '=' ? { '>=': t('ab'), '<=': t('bis'), '>': t('über'), '<': t('unter') }[x.vergleich] + ' ' : '') + (WERTE[x.wert] && ['hat', 'ist', 'typ', 'beleg'].includes(x.feld) ? t(WERTE[x.wert]) : x.wert);
 }
 
 /* ---------- Abfragezeile */
@@ -106,7 +111,9 @@ function zeigeMarken() {
     const w = inWorten(x.baum);
     k.push(el('span', { klasse: 'chip', title: x.text }, el('span', {}, w), el('button', { type: 'button', 'aria-label': t('Bedingung entfernen: {0}', w), onclick: () => suche(teile.filter((_, j) => j !== i).map(y => y.text).join(' '), { merken: true }) }, '✕')));
   }
-  if (teile.length) k.push(knopf(t('Suche speichern'), speichern, 'still klein'), knopf(t('Als Tabelle ausgeben'), async () => { const { speichere } = await import('/ui/kern.js'); speichere(await ruf('ausgabe_csv', { text: S.text, ungewisse: S.ungewisse })); }, 'still klein'));
+  if (teile.length) k.push(knopf(t('Suche speichern'), speichern, 'still klein'), knopf(t('Als Tabelle ausgeben'), async () => (await import('/ui/ausgabe.js')).ausgeben(t('Trefferliste ausgeben'), 'ausgabe_csv', { text: S.text, ungewisse: S.ungewisse }), 'still klein'),
+    knopf(t('Vergleichen'), () => { gegen = r.abfrage; zeigeMarken(); feld.focus(); feld.select(); }, 'still klein', { title: t('Diese Suche merken und mit der nächsten vergleichen') }), knopf(t('Treffer entfernen'), async () => (await import('/ui/ausgabe.js')).entfernen({ abfrage: S.text }, r.abfrage, () => document.dispatchEvent(new Event('lauf-da'))), 'still klein'));
+  if (gegen) k.push(gegenueber(r));
   for (const m of r.mitgesucht) {
     if (m.auch.length || !m.selbst || m.verwandt) k.push(el('span', { klasse: 'hinweis ruhig' },
       m.anzahl ? (m.auch.length ? t('Bei „{0}“ auch gesucht: {1}', m.wort, m.auch.slice(0, 6).join(', ') + (m.auch.length > 6 ? t(' und {0} weitere', m.anzahl - 6 - (m.selbst ? 1 : 0)) : '')) : '') : t('„{0}“ kommt in keiner Mail vor.', m.wort),
@@ -118,6 +125,14 @@ function zeigeMarken() {
   else if (r.ungewiss) k.push(el('span', { klasse: 'hinweis' }, t(r.ungewiss === 1 ? 'Bei 1 weiteren Mail lässt es sich nicht sagen, weil die Angabe fehlt oder ein Anhang nicht lesbar ist.' : 'Bei {0} weiteren Mails lässt es sich nicht sagen, weil die Angabe fehlt oder ein Anhang nicht lesbar ist.', zahl(r.ungewiss)), el('button', { type: 'button', klasse: 'verweis', onclick: () => suche(null, { ungewisse: true }) }, t('Ansehen'))));
   else if (teile.length && r.ohne_anhangtext) k.push(el('span', { klasse: 'hinweis ruhig' }, t('Anhänge ohne lesbaren Text, die nicht durchsucht wurden: in {0}.', mal(r.ohne_anhangtext, 'weiteren Mail', 'weiteren Mails'))));
   marken.replaceChildren(...k); marken.hidden = !k.length;
+}
+/* Vergleich zweier Suchen: neu, weggefallen, anders gruppiert. Jede Zahl ist wieder eine Suche. */
+function gegenueber(r) {
+  const k = el('span', { klasse: 'hinweis' }), weg = el('button', { type: 'button', klasse: 'verweis', onclick: () => { gegen = ''; zeigeMarken(); } }, t('Vergleich beenden'));
+  if (!r.abfrage || r.abfrage === gegen) { k.append(t('Gemerkt: {0}. Ändere jetzt die Suche, dann siehst du den Unterschied.', gegen), ' ', weg); return k; }
+  ruf('vergleich', { a: gegen, b: r.abfrage }, true).then(v => { const z = (n, text, abfrage) => n > 0 ? el('button', { type: 'button', klasse: 'verweis', onclick: () => suche(abfrage) }, t(text, zahl(n))) : t(text, 0);
+    k.append(t('Gegenüber „{0}“:', gegen), ' ', z(v.neu, '{0} neu', v.neu_abfrage), ', ', z(v.weg, '{0} weggefallen', v.weg_abfrage), ', ', t('{0} gleich', zahl(v.gleich)), '. ', t('Gespräche: {0} neu, {1} weg, {2} mit anderer Trefferzahl.', zahl(v.gespraeche_neu), zahl(v.gespraeche_weg), zahl(v.gespraeche_anders)), ' ', weg); }).catch(f => k.append(f.message, ' ', weg));
+  return k;
 }
 function ersetze(m, modus) { const um = x => x.art === 'wort' && x.modus === 'normal' && x.text === m.text && (x.feld || null) === (m.feld || null) ? { ...x, modus } : x.teile ? { ...x, teile: x.teile.map(um) } : x.teil ? { ...x, teil: um(x.teil) } : x; suche(schreibe(um(S.baum)), { merken: true }); }
 function speichern() {
@@ -158,8 +173,8 @@ function gruppe(g, eltern) {
   return el('div', { klasse: 'bg ' + g.art }, el('div', { klasse: 'bz' }, wechsel, eltern && knopf(t('Gruppe entfernen'), () => { eltern.teile.splice(eltern.teile.findIndex(x => x === g || x.teil === g), 1); gebaut(true); }, 'still klein')),
     g.teile.map((x, i) => zeile(g, x, i)), el('div', { klasse: 'bz' }, knopf(t('Bedingung hinzufügen'), plus(() => ({ art: 'wort', modus: 'normal', text: '' }))), knopf(t('Gruppe hinzufügen'), plus(() => ({ art: g.art === 'und' ? 'oder' : 'und', teile: [{ art: 'wort', modus: 'normal', text: '' }] })), 'still')));
 }
-const SORTEN = { text: ['betreff', 'text', 'zitat', 'signatur', 'anhang', 'datei', 'von', 'an', 'cc', 'bcc', 'beteiligt'], zeit: ['datum', 'empfangen', 'ereignis', 'frist'], wert: ['betrag', 'groesse', 'nummer', 'domain', 'konto', 'ordner', 'label'], wahl: ['typ', 'hat', 'ist'] };
-const AUSWAHL = { typ: ['pdf', 'word', 'excel', 'powerpoint', 'bild', 'archiv', 'nachricht', 'kalender', 'text'], hat: ['anhang', 'frage', 'frist', 'betrag', 'nummer', 'cc', 'bcc', 'label'], ist: ['gelesen', 'ungelesen', 'markiert', 'gesendet', 'empfangen', 'rundmail', 'beantwortet', 'unbeantwortet', 'mehrfach', 'verschwunden', 'unlesbar', 'mangelhaft'] };
+const SORTEN = { text: ['betreff', 'text', 'zitat', 'signatur', 'anhang', 'datei', 'von', 'an', 'cc', 'bcc', 'beteiligt'], zeit: ['datum', 'empfangen', 'ereignis', 'frist'], wert: ['betrag', 'groesse', 'nummer', 'domain', 'konto', 'ordner', 'label', 'thema'], wahl: ['typ', 'hat', 'ist', 'beleg'] };
+const AUSWAHL = { typ: ['pdf', 'word', 'excel', 'powerpoint', 'bild', 'archiv', 'nachricht', 'kalender', 'text'], hat: ['anhang', 'frage', 'frist', 'betrag', 'nummer', 'zusage', 'bitte', 'entscheidung', 'widerruf', 'erledigt', 'offenes', 'widerspruch', 'vorgang', 'cc', 'bcc', 'label'], beleg: ['belegt', 'hinweis', 'bestaetigt'], ist: ['gelesen', 'ungelesen', 'markiert', 'gesendet', 'empfangen', 'rundmail', 'beantwortet', 'unbeantwortet', 'mehrfach', 'verschwunden', 'unlesbar', 'mangelhaft'] };
 function zeile(g, roh, i) {
   const verneint = roh.art === 'nicht', x = verneint ? roh.teil : roh;
   const setze = y => { g.teile[i] = verneint ? { art: 'nicht', teil: y } : y; };
@@ -198,7 +213,7 @@ export async function hilfe() {
   const { dialog } = await import('/ui/kern.js');
   const z = [['vertrag', 'Findet auch Verträge und Vertrages; ü und ue gelten als gleich'], ['=vertrag', 'Nur genau dieses Wort'], ['vertrag~', 'Verzeiht Tippfehler'], ['vertrag*', 'Wortanfang'], ['*vertrag*', 'Auch mitten im Wort, etwa Mietvertragsentwurf'], ['"zum ersten juli"', 'Genau diese Wortfolge'], ['kündigung NAHE/5 frist', 'Höchstens fünf Wörter dazwischen'],
     ['vertrag lind', 'Beides muss vorkommen'], ['vertrag ODER police', 'Eines von beiden'], ['vertrag NICHT entwurf', 'Ausschließen, kurz: -entwurf'], ['(a ODER b) c', 'Klammern gruppieren'], ['von:lind an:krause', 'Name oder Adresse; auch cc, bcc, beteiligt, domain'], ['datum:2024-01..2024-06', 'Zeitraum; auch datum:2024, datum:heute, datum:letzte-30'],
-    ['betrag:1250 betrag:500..900', 'Beträge im Text und in Anhängen, in jeder Schreibweise'], ['nummer:VN20241187', 'Findet auch VN-2024/1187'], ['frist:2025-05', 'Fristen, die im Text genannt sind'], ['typ:pdf anhang:gutachten', 'Art und Inhalt von Anhängen; datei: sucht im Dateinamen'], ['ist:gesendet hat:frage ist:unbeantwortet', 'Eigene Fragen ohne erkennbare Antwort'], ['ordner:Archiv label:Wichtig konto:Privat', 'Ablageort'], ['betreff: text: zitat: signatur:', 'Nur in diesem Teil der Mail']];
+    ['betrag:1250 betrag:500..900', 'Beträge im Text und in Anhängen, in jeder Schreibweise'], ['nummer:VN20241187', 'Findet auch VN-2024/1187'], ['frist:2025-05', 'Fristen, die im Text genannt sind'], ['typ:pdf anhang:gutachten', 'Art und Inhalt von Anhängen; datei: sucht im Dateinamen'], ['ist:gesendet hat:frage ist:unbeantwortet', 'Eigene Fragen ohne erkennbare Antwort'], ['hat:zusage hat:offenes', 'Zusagen ohne erkennbaren Vollzug; auch hat:bitte, hat:entscheidung, hat:widerruf, hat:widerspruch'], ['thema:Heizung', 'Gespräche, in denen dieses Wort auffällig oft steht'], ['beleg:hinweis', 'Mails, deren Zuordnung zu einem Vorgang nicht belegt ist'], ['ordner:Archiv label:Wichtig konto:Privat', 'Ablageort'], ['betreff: text: zitat: signatur:', 'Nur in diesem Teil der Mail']];
   const d = dialog(t('So suchst du'), el('div', { klasse: 'stapel hilfe' }, el('p', {}, t('Einfach Wörter eintippen genügt. Alles andere ist zum Verfeinern. Ein Klick auf ein Beispiel probiert es aus.')), el('table', { klasse: 'hilfe' }, el('tbody', {}, z.map(([a, b]) => el('tr', {}, el('td', {}, a.endsWith('signatur:') ? el('code', {}, a) : el('button', { type: 'button', klasse: 'verweis', onclick: () => { d.close(); suche(a); } }, el('code', {}, a))), el('td', {}, t(b)))))),
     el('p', { klasse: 'leise klein' }, t('UND, ODER, NICHT und NAHE müssen groß geschrieben sein. AND, OR, NOT, NEAR und englische oder spanische Feldnamen gehen auch.'))));
 }

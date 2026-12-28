@@ -57,7 +57,7 @@ def kompakt(nummer: str) -> str:
 
 # Bezeichnungen, die wie eine Nummer aussehen, auch ohne „Nr.“ davor: SC-440917, WV-88/2031, MP3307, 55120778.
 _KENN = re.compile(r"(?<![\w@./+=&#%-])(?=[\w./-]*\d)[A-Za-zÄÖÜ]{0,8}[0-9][\w]*(?:[-/.][A-Za-z0-9]+)*(?![\w@])|(?<![\w@./+=&#%-])[A-Za-zÄÖÜ]{1,8}(?:[-/][A-Za-z0-9]+)+(?![\w@])")
-_KEINE = re.compile(r"(?:iso|din|en|utf|rfc|covid|img|dsc|http|sha|md|ipv|usb|a|b|h|q|win|mp|co|vol|top|kw|str|nr|page|seite|s|p|x)[-/. ]?\d{1,5}(?:-\d{1,5})?|\d+(?:[.,]\d+)?(?:x\d+|kg|g|mm|cm|km|m|m2|qm|kwh|kw|w|v|a|gb|mb|kb|tb|px|dpi|uhr|h|min|am|pm|st|nd|rd|th|er|eur|usd|°c|c|%)|\d{1,2}[./-]\d{1,2}[./-](?:\d{2}|\d{4})|\d{4}-\d{2}-\d{2}(?:t.*)?|\d{4}[-/]\d{2,4}|\d{1,2}[-:.]\d{2}|[0-9a-f]{16,}|[a-z]+-[a-z]+|(?:img|dsc|scan|screenshot)[-_ ]?\d.*", re.I)
+_KEINE = re.compile(r"(?:iso|din|en|utf|rfc|covid|http|sha|ipv|windows|office)[-/. ]?\d{1,5}(?:-\d{1,5})?|\d+(?:[.,]\d+)?(?:x\d+|kg|g|mm|cm|km|m|m2|qm|kwh|kw|w|v|a|gb|mb|kb|tb|px|dpi|uhr|h|min|am|pm|st|nd|rd|th|er|eur|usd|°c|c|%)|\d{1,2}[./-]\d{1,2}[./-](?:\d{2}|\d{4})|\d{4}-\d{2}-\d{2}(?:t.*)?|\d{4}[-/]\d{2,4}|\d{1,2}[-:.]\d{2}|[0-9a-f]{16,}|[a-z]+-[a-z]+|(?:img|dsc|scan|screenshot)[-_ ]?\d.*", re.I)
 _ADRESSEN = re.compile(r"\b(?:https?://|www\.)\S+|\S+@\S+|\b(?:tel|fon|phone|fax|mobil|telefon|móvil)\w*\W{0,4}[+\d][\d /().-]{5,}|(?<!\w)(?:\+|00)\d[\d /().-]{6,}|\b0\d{2,5}[ /-]\d[\d -]{3,}", re.I)
 
 
