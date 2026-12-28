@@ -407,32 +407,22 @@ def _schreibe(b: Bestand, lage: _Lage, kanten: list[dict]) -> None:
     titel = {nach[x]: w for x, _, w in k["titel"] if x in nach}
 
     zeilen, glieder, vorgang_von = [], [], {}
+    belegt = {lage.g(m) for e in kanten if e.get("traegt") and e["status"] in ("belegt", "bestaetigt") for m in (e["a"], e["b"])}
     for gs in vorgaenge:
         mails = sorted((m for g in gs for m in lage.gespraech[g]), key=lambda i: (lage.mail[i][2] or "9", i))
         vid = mails[0]
         name = next((titel[m] for m in mails if m in titel), "") or re.sub(r"^(?:\s*(?:re|aw|wg|fwd?|antw|rv|res)\s*:\s*)+", "", lage.mail[vid][6], flags=re.I) or "?"
-        belegt = set()
-        for e in kanten:
-            if e.get("traegt") and e["status"] in ("belegt", "bestaetigt"):
-                belegt |= {lage.g(e["a"]), lage.g(e["b"])}
         for m in mails:
             vorgang_von[m] = vid
             glieder.append((vid, m, "belegt" if lage.g(m) in belegt or len(gs) == 1 else "hinweis"))
         zeiten = [t for m in mails if (t := lage.mail[m][2])]
         zeilen.append([vid, name, zeiten[0] if zeiten else "", zeiten[-1] if zeiten else "", len(mails), 0, 0, int(any(m in titel for m in mails) or bool(gs & akten))])
 
-    alle = b.alle("SELECT id, mail, art, text, regel, frist, wer FROM aussage")
     urteil = {(x, y): w for x, y, w in k["aussage"]}
     gruppen_a: dict[int, list] = defaultdict(list)
-    for a in alle:
-        if a["mail"] in lage.mail:
-            u = urteil.get((lage.mail[a["mail"]][5], aussage_schluessel(a["art"], a["text"])), "")
-            a.update(gesendet=lage.mail[a["mail"]][2], partei=partei(a["wer"], lage.eigene), gespraech=lage.g(a["mail"]), urteil=u)
-            gruppen_a[vorgang_von.get(a["mail"]) or -a["gespraech"]].append(a)
-    adressaten = defaultdict(set)
-    if alle:
-        for m, a in b.zeilen("SELECT mail, adresse FROM adresse WHERE rolle IN ('an','cc') AND mail IN (SELECT mail FROM aussage)"):
-            adressaten[m].add(partei(a, lage.eigene))
+    for (m,) in b.zeilen("SELECT DISTINCT mail FROM aussage"):
+        if m in lage.mail:
+            gruppen_a[vorgang_von.get(m) or -lage.g(m)].append(m)
     fassungen = defaultdict(list)
     for e in kanten:
         if e["art"] == "fassung" and vorgang_von.get(e["a"]) and vorgang_von.get(e["a"]) == vorgang_von.get(e["b"]):
@@ -442,11 +432,13 @@ def _schreibe(b: Bestand, lage: _Lage, kanten: list[dict]) -> None:
     for vid, m, _ in glieder:
         je_vorgang[vid].append(m)
     offen = Counter()
-    for gid, liste in gruppen_a.items():
+    for gid, liste, adressaten in _portionen(b, lage, gruppen_a, urteil):
         antworten = _antworten(lage, gid, liste)
         spaeter = sorted(je_vorgang.get(gid) or lage.gespraech[-gid], key=lambda i: (lage.mail[i][2] or "9", i)) if gid > 0 or -gid in lage.gespraech else []
         for a in bewerte(liste, adressaten, antworten, _taten(b, lage, liste, spaeter, adressaten)):
-            neu_a.append((a["art"], a["stand"], a["durch"], a["grund"], {"verworfen": "verworfen", "bestaetigt": "bestaetigt", "erledigt": "bestaetigt"}.get(a["urteil"], "hinweis"), a["id"]))
+            jetzt = (a["art"], a["stand"], a["durch"], a["grund"], {"verworfen": "verworfen", "bestaetigt": "bestaetigt", "erledigt": "bestaetigt"}.get(a["urteil"], "hinweis"))
+            if jetzt != a["vorher"]:
+                neu_a.append((*jetzt, a["id"]))
             offen[gid] += a["stand"] in ("offen", "verschoben") and a["urteil"] != "verworfen"
         if gid > 0:
             wider += [(gid, w, a["mail"], "widerruf", t, a["text"], "", "hinweis") for a in liste if a["art"] == "widerruf" and a["urteil"] != "verworfen" for w, t in a.get("gegen", ())]
@@ -468,6 +460,30 @@ def _schreibe(b: Bestand, lage: _Lage, kanten: list[dict]) -> None:
         db.executemany("INSERT INTO widerspruch(vorgang, a, b, art, text_a, text_b, thema, status) VALUES(?,?,?,?,?,?,?,?)", wider)
         db.executemany("UPDATE aussage SET art=?, stand=?, durch=?, grund=?, status=? WHERE id=?", neu_a)
         db.execute("INSERT INTO einstellung VALUES('regeln',?) ON CONFLICT(id) DO UPDATE SET wert=excluded.wert", (json.dumps(erkennung.REGELN),))
+
+
+def _portionen(b: Bestand, lage: _Lage, gruppen: dict[int, list[int]], urteil: dict, menge: int = 1500):
+    """Die Aussagen je Vorgang oder Gespräch, in Portionen geladen: Alle zugleich brauchten bei 100.000 Mails über 700 MB."""
+    folge, teil, n = list(gruppen.items()), [], 0
+    for i, (gid, mails) in enumerate(folge):
+        teil.append(gid)
+        n += len(mails)
+        if n < menge and i < len(folge) - 1:
+            continue
+        ids = [m for g in teil for m in gruppen[g]]
+        von, je, adressaten = {m: g for g in teil for m in gruppen[g]}, defaultdict(list), defaultdict(set)
+        for j in range(0, len(ids), 5000):
+            stueck = ids[j:j + 5000]
+            platz = ",".join("?" * len(stueck))
+            for a in b.alle(f"SELECT id, mail, art, text, regel, frist, wer, stand, durch, grund, status FROM aussage WHERE mail IN ({platz})", *stueck):
+                m = lage.mail[a["mail"]]
+                a.update(vorher=(a["art"], *(a.pop(x) for x in ("stand", "durch", "grund", "status"))), gesendet=m[2], partei=partei(a["wer"], lage.eigene), gespraech=m[0], urteil=urteil.get((m[5], aussage_schluessel(a["art"], a["text"])), ""))
+                je[von[a["mail"]]].append(a)
+            for m, x in b.zeilen(f"SELECT mail, adresse FROM adresse WHERE rolle IN ('an','cc') AND mail IN ({platz})", *stueck):
+                adressaten[m].add(partei(x, lage.eigene))
+        for g in teil:
+            yield g, sorted(je[g], key=lambda a: a["id"]), adressaten
+        teil, n = [], 0
 
 
 def _antworten(lage: _Lage, gid: int, liste: list[dict]) -> dict[int, list]:

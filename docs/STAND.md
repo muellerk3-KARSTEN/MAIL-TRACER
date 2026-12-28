@@ -1,48 +1,66 @@
-# Stand 0.1.0 gegenüber der Master-Anweisung
+# Stand 0.2.0 gegenüber der Master-Anweisung V3
 
-Grundlage ist die V2 (`MASTERANWEISUNG_V2.md`). Die V3 lag bei der Entwicklung nicht vor; die Etappen unten sind nach ihrem Eintreffen abzugleichen.
+**geprüft** = von einem ausgeführten Test belegt · **gebaut** = vorhanden, nicht eigens geprüft · **offen beim Nutzer** = braucht echte Mails oder deinen Rechner · **fehlt** = nicht vorhanden
 
-**geprüft** = von einem ausgeführten Test belegt · **gebaut** = vorhanden, aber nicht eigens geprüft · **fehlt** = nicht vorhanden
+Alle Tests liefen mit erfundenen Mails.
 
-| Abschnitt der V2 | Stand | Einzelheiten |
+## Stufe 1: Einlesen und Suchen
+
+| Forderung | Stand | Einzelheiten |
 |---|---|---|
-| 2 Marktvergleich mit Funktionsmatrix | fehlt | Die 14 genannten Produkte sind noch nicht untersucht. |
-| 2 Software-Atlas und Repositories | erledigt | siehe LOGBUCH, Übernahmematrix |
-| 3 Konten, Empfangen, Senden, Entwürfe, Regeln | fehlt | eigene Etappe |
-| 3 Einheitlicher Posteingang, Kontoansichten, Mehrfachlabels | geprüft | für eingelesene Mails; Gmail-Labels aus Google Takeout |
-| 4 Thunderbird, MBOX, EML, Maildir | geprüft | mit erfundenen Dateien, noch nicht mit einem echten Thunderbird-Profil |
-| 4 MSG, PST | fehlt | werden erkannt und als nicht lesbar gemeldet |
-| 4 Wiederaufnahme, Duplikate, Herkunft, Original | geprüft | |
-| 5 Schnellsuche, grafische Suche, Abfrageeditor, Facetten, gespeicherte Suchen | geprüft | |
-| 5 Unbekannt getrennt von nicht vorhanden | geprüft | 400 Zufallsabfragen gegen unabhängige Nachrechnung |
-| 5 Semantische Suche | fehlt | braucht ein Sprachmodell |
-| 5 Filter nach Person, Firma, Thema, Vorgang, Verpflichtung, Belegstatus | teilweise | Person als Beteiligte, Firma als Domain; der Rest fehlt |
-| 6 Gespräche, Zitat, Signatur, fehlende Mails | geprüft | |
-| 6 Nummern, Beträge, Daten, Fristen | geprüft | an Beispielen; Trefferquote an echten Mails unbekannt |
-| 6 Vorgänge über Betreff und Postfach hinweg | teilweise | Vorschläge über gleiche Nummern, noch keine Vorgangsakte |
-| 6 Zusagen, Widersprüche, Themen, Wissensgraph, Stichtag | fehlt | |
-| 6 Texterkennung (OCR) | fehlt | Baustein im OCR-Aufbereiter vorhanden |
-| 7 Quelle, Methode und Status je Fund | teilweise | ja für Nummern, Beträge, Fristen und Zusammenhänge; Korrigieren fehlt |
-| 8 Layouts, Dunkel, Schriftgröße, Tastatur, drei Sprachen | geprüft | drei feste Layouts mit eigenen Breiten; eigene Layoutnamen fehlen |
-| 8 Mehrere Monitore, Vorleseprogramm | nicht geprüft | |
-| 9 Verschlüsselung, HTML-Schutz, Parser im eigenen Prozess | geprüft | |
-| 9 Selektives Löschen | fehlt | |
-| 10 EML, CSV | geprüft | Berichte, PDF und JSON fehlen |
-| 11 Messung bis 100.000 Mails | geprüft | siehe PRUEFBERICHT |
+| Thunderbird, MBOX, EML, Maildir, Gmail Takeout | geprüft | **echtes Thunderbird-Profil: offen beim Nutzer** |
+| Outlook PST, OST, MSG | in Erprobung | 19 PST/OST und 47 MSG aus öffentlichen Beispielen erprobt; kein echtes Postfach |
+| Keine Vorauswahl der Konten | geprüft | |
+| Suche als Text und Bausteine, unbekannt getrennt von nicht vorhanden | geprüft | |
+| Zwei Suchen vergleichen | geprüft | neu, weggefallen, andere Trefferzahl je Gespräch |
+| Tempo beim Einlesen | geprüft | siehe PRUEFBERICHT |
+| Einzelne Mails, Suchtreffer oder Quellen entfernen | geprüft | kommen nicht wieder, frühere Sicherungen bleiben |
+| Ausgaben mit Hinweis und Passwortschutz | geprüft | |
+| Oberfläche und Meldungen in drei Sprachen | geprüft auf Vollständigkeit | Die Übersetzungen hat kein Muttersprachler gelesen. |
+| Handbuch in drei Sprachen mit Suchreferenz | geprüft | jede Beispielabfrage wird beim Bau ausgeführt |
+| Sicherung und Wiederherstellung | geprüft | auch über die Oberfläche, jede Mail mit Prüfsumme |
+| Marktvergleich | erledigt | nur nach öffentlichen Angaben der Hersteller, nichts selbst erprobt |
+| Paket Windows | geprüft | Selbsttest auf Windows Server; **Doppelklick auf Windows 10/11: offen beim Nutzer** |
+| Paket Linux | geprüft | Selbsttest auf Ubuntu und Debian 11; **Start auf einem Schreibtisch, etwa Mint: offen beim Nutzer** |
+| Praxistest mit 30 Fragen | gebaut | **Durchführung: offen beim Nutzer** |
+
+## Stufe 2: Wissensengine
+
+| Forderung | Stand | Einzelheiten |
+|---|---|---|
+| Vorgänge über Gespräche, Betreffe, Konten hinweg | geprüft | |
+| Verborgene Nummern, gleiche Dateien, Fassungen, mögliche Folgen | geprüft | |
+| Zusagen, Bitten, Entscheidungen, Widerrufe, Erledigungen | geprüft | feste Regeln in drei Sprachen; ungewöhnliche Formulierungen werden übersehen |
+| Offenes und Widersprüche | geprüft | als Hinweis; Präzision in `ERKENNUNGSGUETE.md` |
+| Zeitachse und Stand zu einem Stichtag | geprüft | |
+| Begründung und Textstelle zu jedem Fund | geprüft | |
+| Korrekturen, die Neuberechnung und neues Einlesen überstehen | geprüft | |
+| Personen, vermutlich gleiche Personen, Themen | geprüft | Themen sind gezählte Wörter, kein Verständnis |
+| Beziehungen als Bild und Tabelle, Notizen | geprüft | Bild zeigt höchstens 40 Mails, die Tabelle alle |
+| Berichte: PDF, HTML, Markdown, CSV, JSON, Namen ersetzt | geprüft | Ersetzt werden Namen, Adressen, Nummern. Orte und Straßen bleiben. |
+| Texterkennung | geprüft | nur mit installiertem Tesseract |
+| Suche nach Bedeutung | fehlt | bräuchte ein Sprachmodell, laut V3 erst auf Freigabe |
+| **Güte an echten Mails** | **offen beim Nutzer** | Es gibt keine Zahl dazu. |
+
+## Stufen 3 bis 5
+
+| Stufe | Stand |
+|---|---|
+| 3: Konten verbinden, empfangen, nur lesend | fehlt; Grenze zum Rest ist festgelegt (ARCHITEKTUR) |
+| 4: Schreiben, Senden, Aktionen auf dem Server | fehlt |
+| 5: freiwilliger Modellbetrieb | fehlt, nur auf Freigabe |
 
 ## Bekannte Grenzen
 
-- **Fehlermeldungen des Programms** erscheinen auch bei englischer und spanischer Oberfläche teils auf Deutsch.
-- **Wortformen** entstehen durch Regeln, nicht durch ein Wörterbuch. `mull` findet deshalb auch Müller, unregelmäßige Formen (gehen, ging) findet es nicht.
-- **Eingebettete Bilder** (Logos) zählen nicht als ungelesener Anhang.
+- **Wortformen** entstehen durch Regeln. `mull` findet deshalb auch Müller; unregelmäßige Formen (gehen, ging) findet es nicht.
+- **„Offen“** heißt nur: im Bestand liegt kein Beleg für die Erledigung.
+- **Nummern ohne Beschriftung** werden als Kennzeichen erkannt, wenn sie wie eines aussehen. Reine Ziffernfolgen ohne Beschriftung bleiben unberücksichtigt.
 - **Verschlüsselte Mails** (S/MIME, PGP) werden erkannt, aber nicht entschlüsselt.
-- **Auslagerungsdatei:** Der entsperrte Schlüssel liegt im Arbeitsspeicher; Windows kann ihn auf die Platte auslagern. Schutz bietet nur eine verschlüsselte Festplatte.
-- **Gespeicherte Anhänge** und die CSV-Liste liegen unverschlüsselt im Downloads-Ordner.
+- **Auslagerungsdatei:** Der entsperrte Schlüssel liegt im Arbeitsspeicher; das Betriebssystem kann ihn auf die Platte auslagern. Schutz bietet nur eine verschlüsselte Festplatte.
+- **Ausgaben ohne Passwort** liegen lesbar im Ordner Downloads. Das Programm sagt das jedes Mal dazu.
+- **Linux nur für 64-Bit-Intel/AMD**, Windows ebenso. Kein ARM.
 
-## Vorschlag für die nächsten Etappen
+## Nächste Schritte
 
-1. Probelauf mit einer Kopie echter Mails, Fehler beheben. Dazu rund 30 echte Fragen mit bekannter Antwort.
-2. Texterkennung für Scans aus dem OCR-Aufbereiter übernehmen.
-3. Vorgangsakten mit bestätigen, trennen, zusammenführen.
-4. Empfangen über IMAP, nur lesend, neben Thunderbird.
-5. Schreiben und Senden.
+1. Probelauf mit einer Kopie echter privater Mails und Praxistest. Das ist der einzige Weg zu einer belastbaren Zahl.
+2. Stufe 3: Abruf über IMAP, nur lesend, zuerst gegen einen lokalen Testserver. Ein echtes Konto erst nach deiner ausdrücklichen Freigabe.

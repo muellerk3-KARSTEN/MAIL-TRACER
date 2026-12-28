@@ -1,0 +1,1765 @@
+<!DOCTYPE html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>MailTrace: Stand, Prüfungen, Architektur</title><style>:root{color-scheme:light dark;--g:#eceeef;--b:#fbfbfa;--t:#1e2428;--l:#59636a;--r:#cbd0d3;--s:#c23c12}@media(prefers-color-scheme:dark){:root{--g:#171b1d;--b:#23292c;--t:#e8ebeb;--l:#a7b1b6;--r:#3a4347;--s:#ff7d52}}
+*{box-sizing:border-box}html{scroll-behavior:smooth}body{margin:0;background:var(--g);color:var(--t);font:17px/1.6 "Segoe UI",system-ui,sans-serif;display:grid;grid-template-columns:17rem minmax(0,1fr)}
+nav{position:sticky;top:0;height:100vh;overflow:auto;padding:1.5rem 1rem;font-size:.92rem;border-right:1px solid var(--r)}nav a{display:block;color:var(--l);text-decoration:none;padding:.18rem .5rem;border-radius:.3rem}nav a.h1{color:var(--t);font-weight:650;margin-top:.8rem}nav a:hover{background:var(--b);color:var(--t)}
+main{background:var(--b);padding:2rem clamp(1rem,4vw,4rem) 5rem;min-width:0}main>*{max-width:56rem}h1{font-size:1.9rem;line-height:1.2;margin:4rem 0 1rem;padding-top:1.5rem;border-top:.25rem solid var(--s)}h1:first-child{margin-top:0}h2{font-size:1.35rem;margin:2.2rem 0 .6rem}h3{margin:1.6rem 0 .4rem}
+table{border-collapse:collapse;display:block;overflow-x:auto}td,th{border-top:1px solid var(--r);padding:.4rem .7rem;text-align:left;vertical-align:top}code{font-family:ui-monospace,Consolas,monospace;font-size:.9em;background:var(--g);padding:.1em .3em;border-radius:.25rem}pre{background:var(--g);padding:1rem;overflow:auto;border-radius:.4rem}pre code{padding:0}img{max-width:100%;border:1px solid var(--r);border-radius:.4rem}
+@media(max-width:800px){body{display:block}nav{position:static;height:auto;border:0}}</style></head><body><nav><a class="h1" href="#t0-stand-0-2-0-gegenüber-der-master-anweisung-v3">Stand</a><a href="#t0-stufe-1-einlesen-und-suchen">Stufe 1: Einlesen und Suchen</a><a href="#t0-stufe-2-wissensengine">Stufe 2: Wissensengine</a><a href="#t0-stufen-3-bis-5">Stufen 3 bis 5</a><a href="#t0-bekannte-grenzen">Bekannte Grenzen</a><a href="#t0-nächste-schritte">Nächste Schritte</a><a class="h1" href="#t1-prüfbericht-0-1-0">Prüfbericht</a><a href="#t1-ergebnis">Ergebnis</a><a href="#t1-was-die-wichtigsten-prüfungen-zeigen">Was die wichtigsten Prüfungen zeigen</a><a href="#t1-nicht-geprüft">Nicht geprüft</a><a href="#t1-messung">Messung</a><a class="h1" href="#t2-wie-gut-erkennt-die-wissensengine">Erkennungsgüte</a><a href="#t2-zurückgehaltener-bestand-erste-auswertung">Zurückgehaltener Bestand, erste Auswertung</a><a href="#t2-nach-der-änderung">Nach der Änderung</a><a class="h1" href="#t3-architektur">Architektur</a><a href="#t3-entscheidungen">Entscheidungen</a><a href="#t3-wissensengine">Wissensengine</a><a href="#t3-datenmodell-fassung-2">Datenmodell (Fassung 2)</a><a href="#t3-mailtransport-stufen-3-und-4-noch-nicht-gebaut">Mailtransport (Stufen 3 und 4, noch nicht gebaut)</a><a href="#t3-anschluss-anderer-programme">Anschluss anderer Programme</a><a href="#t3-sicherheit">Sicherheit</a><a class="h1" href="#t4-marktvergleich">Marktvergleich</a><a href="#t4-was-sich-daraus-ergibt">Was sich daraus ergibt</a><a href="#t4-übernommene-ideen-kein-übernommener-code">Übernommene Ideen, kein übernommener Code</a><a href="#t4-bausteine-für-outlook-dateien">Bausteine für Outlook-Dateien</a><a class="h1" href="#t5-soll-ist-abgleich-mit-der-master-anweisung-v3">Soll-Ist-Abgleich</a><a href="#t5-ursache-des-speicherbedarfs">Ursache des Speicherbedarfs</a><a class="h1" href="#t6-lizenzen-der-bausteine">Lizenzen</a><a class="h1" href="#t7-entwicklungslogbuch">Logbuch</a><a href="#t7-2026-12-28-0-2-0-v3-rest-von-stufe-1-wissensengine">2026-12-28 – 0.2.0: V3, Rest von Stufe 1, Wissensengine</a><a href="#t7-2026-12-28-0-1-0-einlesen-suche-oberfläche">2026-12-28 – 0.1.0: Einlesen, Suche, Oberfläche</a></nav><main><h1 id="t0-stand-0-2-0-gegenüber-der-master-anweisung-v3">Stand 0.2.0 gegenüber der Master-Anweisung V3</h1>
+<p><strong>geprüft</strong> = von einem ausgeführten Test belegt · <strong>gebaut</strong> = vorhanden, nicht eigens geprüft · <strong>offen beim Nutzer</strong> = braucht echte Mails oder deinen Rechner · <strong>fehlt</strong> = nicht vorhanden</p>
+<p>Alle Tests liefen mit erfundenen Mails.</p>
+<h2 id="t0-stufe-1-einlesen-und-suchen">Stufe 1: Einlesen und Suchen</h2>
+<table>
+<thead>
+<tr>
+<th>Forderung</th>
+<th>Stand</th>
+<th>Einzelheiten</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Thunderbird, MBOX, EML, Maildir, Gmail Takeout</td>
+<td>geprüft</td>
+<td><strong>echtes Thunderbird-Profil: offen beim Nutzer</strong></td>
+</tr>
+<tr>
+<td>Outlook PST, OST, MSG</td>
+<td>in Erprobung</td>
+<td>19 PST/OST und 47 MSG aus öffentlichen Beispielen erprobt; kein echtes Postfach</td>
+</tr>
+<tr>
+<td>Keine Vorauswahl der Konten</td>
+<td>geprüft</td>
+<td></td>
+</tr>
+<tr>
+<td>Suche als Text und Bausteine, unbekannt getrennt von nicht vorhanden</td>
+<td>geprüft</td>
+<td></td>
+</tr>
+<tr>
+<td>Zwei Suchen vergleichen</td>
+<td>geprüft</td>
+<td>neu, weggefallen, andere Trefferzahl je Gespräch</td>
+</tr>
+<tr>
+<td>Tempo beim Einlesen</td>
+<td>geprüft</td>
+<td>siehe PRUEFBERICHT</td>
+</tr>
+<tr>
+<td>Einzelne Mails, Suchtreffer oder Quellen entfernen</td>
+<td>geprüft</td>
+<td>kommen nicht wieder, frühere Sicherungen bleiben</td>
+</tr>
+<tr>
+<td>Ausgaben mit Hinweis und Passwortschutz</td>
+<td>geprüft</td>
+<td></td>
+</tr>
+<tr>
+<td>Oberfläche und Meldungen in drei Sprachen</td>
+<td>geprüft auf Vollständigkeit</td>
+<td>Die Übersetzungen hat kein Muttersprachler gelesen.</td>
+</tr>
+<tr>
+<td>Handbuch in drei Sprachen mit Suchreferenz</td>
+<td>geprüft</td>
+<td>jede Beispielabfrage wird beim Bau ausgeführt</td>
+</tr>
+<tr>
+<td>Sicherung und Wiederherstellung</td>
+<td>geprüft</td>
+<td>auch über die Oberfläche, jede Mail mit Prüfsumme</td>
+</tr>
+<tr>
+<td>Marktvergleich</td>
+<td>erledigt</td>
+<td>nur nach öffentlichen Angaben der Hersteller, nichts selbst erprobt</td>
+</tr>
+<tr>
+<td>Paket Windows</td>
+<td>geprüft</td>
+<td>Selbsttest auf Windows Server; <strong>Doppelklick auf Windows 10/11: offen beim Nutzer</strong></td>
+</tr>
+<tr>
+<td>Paket Linux</td>
+<td>geprüft</td>
+<td>Selbsttest auf Ubuntu und Debian 11; <strong>Start auf einem Schreibtisch, etwa Mint: offen beim Nutzer</strong></td>
+</tr>
+<tr>
+<td>Praxistest mit 30 Fragen</td>
+<td>gebaut</td>
+<td><strong>Durchführung: offen beim Nutzer</strong></td>
+</tr>
+</tbody>
+</table>
+<h2 id="t0-stufe-2-wissensengine">Stufe 2: Wissensengine</h2>
+<table>
+<thead>
+<tr>
+<th>Forderung</th>
+<th>Stand</th>
+<th>Einzelheiten</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Vorgänge über Gespräche, Betreffe, Konten hinweg</td>
+<td>geprüft</td>
+<td></td>
+</tr>
+<tr>
+<td>Verborgene Nummern, gleiche Dateien, Fassungen, mögliche Folgen</td>
+<td>geprüft</td>
+<td></td>
+</tr>
+<tr>
+<td>Zusagen, Bitten, Entscheidungen, Widerrufe, Erledigungen</td>
+<td>geprüft</td>
+<td>feste Regeln in drei Sprachen; ungewöhnliche Formulierungen werden übersehen</td>
+</tr>
+<tr>
+<td>Offenes und Widersprüche</td>
+<td>geprüft</td>
+<td>als Hinweis; Präzision in <code>ERKENNUNGSGUETE.md</code></td>
+</tr>
+<tr>
+<td>Zeitachse und Stand zu einem Stichtag</td>
+<td>geprüft</td>
+<td></td>
+</tr>
+<tr>
+<td>Begründung und Textstelle zu jedem Fund</td>
+<td>geprüft</td>
+<td></td>
+</tr>
+<tr>
+<td>Korrekturen, die Neuberechnung und neues Einlesen überstehen</td>
+<td>geprüft</td>
+<td></td>
+</tr>
+<tr>
+<td>Personen, vermutlich gleiche Personen, Themen</td>
+<td>geprüft</td>
+<td>Themen sind gezählte Wörter, kein Verständnis</td>
+</tr>
+<tr>
+<td>Beziehungen als Bild und Tabelle, Notizen</td>
+<td>geprüft</td>
+<td>Bild zeigt höchstens 40 Mails, die Tabelle alle</td>
+</tr>
+<tr>
+<td>Berichte: PDF, HTML, Markdown, CSV, JSON, Namen ersetzt</td>
+<td>geprüft</td>
+<td>Ersetzt werden Namen, Adressen, Nummern. Orte und Straßen bleiben.</td>
+</tr>
+<tr>
+<td>Texterkennung</td>
+<td>geprüft</td>
+<td>nur mit installiertem Tesseract</td>
+</tr>
+<tr>
+<td>Suche nach Bedeutung</td>
+<td>fehlt</td>
+<td>bräuchte ein Sprachmodell, laut V3 erst auf Freigabe</td>
+</tr>
+<tr>
+<td><strong>Güte an echten Mails</strong></td>
+<td><strong>offen beim Nutzer</strong></td>
+<td>Es gibt keine Zahl dazu.</td>
+</tr>
+</tbody>
+</table>
+<h2 id="t0-stufen-3-bis-5">Stufen 3 bis 5</h2>
+<table>
+<thead>
+<tr>
+<th>Stufe</th>
+<th>Stand</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>3: Konten verbinden, empfangen, nur lesend</td>
+<td>fehlt; Grenze zum Rest ist festgelegt (ARCHITEKTUR)</td>
+</tr>
+<tr>
+<td>4: Schreiben, Senden, Aktionen auf dem Server</td>
+<td>fehlt</td>
+</tr>
+<tr>
+<td>5: freiwilliger Modellbetrieb</td>
+<td>fehlt, nur auf Freigabe</td>
+</tr>
+</tbody>
+</table>
+<h2 id="t0-bekannte-grenzen">Bekannte Grenzen</h2>
+<ul>
+<li><strong>Wortformen</strong> entstehen durch Regeln. <code>mull</code> findet deshalb auch Müller; unregelmäßige Formen (gehen, ging) findet es nicht.</li>
+<li><strong>„Offen“</strong> heißt nur: im Bestand liegt kein Beleg für die Erledigung.</li>
+<li><strong>Nummern ohne Beschriftung</strong> werden als Kennzeichen erkannt, wenn sie wie eines aussehen. Reine Ziffernfolgen ohne Beschriftung bleiben unberücksichtigt.</li>
+<li><strong>Verschlüsselte Mails</strong> (S/MIME, PGP) werden erkannt, aber nicht entschlüsselt.</li>
+<li><strong>Auslagerungsdatei:</strong> Der entsperrte Schlüssel liegt im Arbeitsspeicher; das Betriebssystem kann ihn auf die Platte auslagern. Schutz bietet nur eine verschlüsselte Festplatte.</li>
+<li><strong>Ausgaben ohne Passwort</strong> liegen lesbar im Ordner Downloads. Das Programm sagt das jedes Mal dazu.</li>
+<li><strong>Linux nur für 64-Bit-Intel/AMD</strong>, Windows ebenso. Kein ARM.</li>
+</ul>
+<h2 id="t0-nächste-schritte">Nächste Schritte</h2>
+<ol>
+<li>Probelauf mit einer Kopie echter privater Mails und Praxistest. Das ist der einzige Weg zu einer belastbaren Zahl.</li>
+<li>Stufe 3: Abruf über IMAP, nur lesend, zuerst gegen einen lokalen Testserver. Ein echtes Konto erst nach deiner ausdrücklichen Freigabe.</li>
+</ol><h1 id="t1-prüfbericht-0-1-0">Prüfbericht 0.1.0</h1>
+<p>Stand 28.12.2026. Alle Mails in den Prüfungen sind erfunden. <strong>Mit echten Mails und einem echten Thunderbird-Profil wurde noch nicht geprüft.</strong></p>
+<h2 id="t1-ergebnis">Ergebnis</h2>
+<table>
+<thead>
+<tr>
+<th>Prüfung</th>
+<th>Linux</th>
+<th>Windows (GitHub, Windows Server)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Einlesen, Suche, Server: 131 Tests</td>
+<td>bestanden</td>
+<td>bestanden</td>
+</tr>
+<tr>
+<td>Bedienung im Browser: 50 Prüfungen</td>
+<td>bestanden (Chromium)</td>
+<td>bestanden (Edge)</td>
+</tr>
+<tr>
+<td>Selbsttest des fertigen Pakets mit eigenem Python</td>
+<td>–</td>
+<td>bestanden</td>
+</tr>
+<tr>
+<td>Doppelklick auf die Startdatei, Fenster ohne Adresszeile</td>
+<td>–</td>
+<td><strong>nicht geprüft</strong></td>
+</tr>
+<tr>
+<td>Windows 10 und 11 auf einem eigenen Rechner</td>
+<td>–</td>
+<td><strong>nicht geprüft</strong></td>
+</tr>
+</tbody>
+</table>
+<h2 id="t1-was-die-wichtigsten-prüfungen-zeigen">Was die wichtigsten Prüfungen zeigen</h2>
+<ul>
+<li><strong>Suche:</strong> 44 festgelegte Abfragen gegen bekannte Treffer. Dazu 400 zufällige, verschachtelte Abfragen an 160 Mails, verglichen mit einer zweiten, schlichten Berechnung. Treffer und ungewisse Mails stimmten jedes Mal überein. Beide Berechnungen stammen vom selben Entwickler; ein Denkfehler, der in beiden steckt, bliebe unbemerkt.</li>
+<li><strong>Abbruch:</strong> Einlesen an drei Stellen hart unterbrochen und fortgesetzt. Nichts doppelt, nichts verloren.</li>
+<li><strong>Quellen:</strong> Nach dem Einlesen bytegenau unverändert.</li>
+<li><strong>Feindliches:</strong> Zip-Bombe, nachladendes XML, kaputte PDFs, Skripte und Zählpixel in HTML, Pfade in Dateinamen, Formeln in der CSV-Liste, 1.500 zufällige Eingaben ins Suchfeld.</li>
+<li><strong>Verschlüsselung:</strong> Weder im Bestand noch in der Sicherung steht ein lesbares Wort.</li>
+<li><strong>Netz:</strong> Im ganzen Browserlauf keine Verbindung nach außen.</li>
+</ul>
+<h2 id="t1-nicht-geprüft">Nicht geprüft</h2>
+<p>Echte Mails, sehr große Postfächer mit vielen Anhängen, Vorleseprogramme, mehrere Monitore, Windows auf ARM. Zur Trefferquote der Erkennung von Nummern, Beträgen und Fristen gibt es keine Zahl; sie braucht einen echten Bestand.</p>
+<h2 id="t1-messung">Messung</h2>
+<p>Linux, 2 Prozessorkerne, Python 3.13. Erfundene Textmails mit wenigen kleinen Anhängen, verschlüsselter Bestand. Die erste Suche nach dem Einlesen dauert länger, weil das Programm dabei seine Listen aufbaut.</p>
+<p><strong>Auffällig:</strong> Der Bestand ist bei reinen Textmails rund dreimal so groß wie die Quelle. Die Ursache ist noch nicht aufgeschlüsselt. Während des Einlesens von 100.000 Mails sind einzelne Suchen bis zu 5 Sekunden langsam, die meisten sofort da.</p>
+<h3 id="t1-1-000-mails-2-mb-47-anhänge">1.000 Mails (2 MB, 47 Anhänge)</h3>
+<p>Einlesen 2.0 s (495 Mails/s), Bestand 9 MB, Wortschatz 7266, höchster Speicherbedarf 102 MB.</p>
+<p>Suche während des Einlesens: Mitte 4 ms, längste 5 ms</p>
+<table>
+<thead>
+<tr>
+<th>Abfrage</th>
+<th>Treffer</th>
+<th>erste Suche ms</th>
+<th>wiederholt ms</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>(alles)</code></td>
+<td>1000</td>
+<td>11</td>
+<td>1</td>
+</tr>
+<tr>
+<td><code>vertrag</code></td>
+<td>395</td>
+<td>7</td>
+<td>3</td>
+</tr>
+<tr>
+<td><code>*vertrag*</code></td>
+<td>588</td>
+<td>6</td>
+<td>3</td>
+</tr>
+<tr>
+<td><code>rechnugn~</code></td>
+<td>392</td>
+<td>19</td>
+<td>3</td>
+</tr>
+<tr>
+<td><code>"offene frage"</code></td>
+<td>855</td>
+<td>6</td>
+<td>5</td>
+</tr>
+<tr>
+<td><code>rechnung zahlung NICHT entwurf</code></td>
+<td>101</td>
+<td>8</td>
+<td>4</td>
+</tr>
+<tr>
+<td><code>vertrag NAHE/5 rechnung</code></td>
+<td>5</td>
+<td>3</td>
+<td>0</td>
+</tr>
+<tr>
+<td><code>von:adler datum:2020</code></td>
+<td>0</td>
+<td>4</td>
+<td>0</td>
+</tr>
+<tr>
+<td><code>betrag:1000..2000</code></td>
+<td>208</td>
+<td>2</td>
+<td>0</td>
+</tr>
+<tr>
+<td><code>typ:pdf anhang:lieferung</code></td>
+<td>16</td>
+<td>2</td>
+<td>1</td>
+</tr>
+<tr>
+<td><code>ist:gesendet hat:frage ist:unbeantwortet</code></td>
+<td>143</td>
+<td>2</td>
+<td>0</td>
+</tr>
+<tr>
+<td><code>NICHT anhang:lieferung</code></td>
+<td>984</td>
+<td>1</td>
+<td>0</td>
+</tr>
+</tbody>
+</table>
+<p>Mail öffnen: Mitte 1 ms, längste 3 ms. Erneut nachsehen ohne Änderung: 0.0 s</p>
+<h3 id="t1-10-000-mails-25-mb-408-anhänge">10.000 Mails (25 MB, 408 Anhänge)</h3>
+<p>Einlesen 19.8 s (505 Mails/s), Bestand 82 MB, Wortschatz 41658, höchster Speicherbedarf 162 MB.</p>
+<p>Suche während des Einlesens: Mitte 3 ms, längste 596 ms</p>
+<table>
+<thead>
+<tr>
+<th>Abfrage</th>
+<th>Treffer</th>
+<th>erste Suche ms</th>
+<th>wiederholt ms</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>(alles)</code></td>
+<td>10000</td>
+<td>112</td>
+<td>0</td>
+</tr>
+<tr>
+<td><code>vertrag</code></td>
+<td>3771</td>
+<td>30</td>
+<td>3</td>
+</tr>
+<tr>
+<td><code>*vertrag*</code></td>
+<td>5967</td>
+<td>16</td>
+<td>3</td>
+</tr>
+<tr>
+<td><code>rechnugn~</code></td>
+<td>3815</td>
+<td>73</td>
+<td>3</td>
+</tr>
+<tr>
+<td><code>"offene frage"</code></td>
+<td>8563</td>
+<td>15</td>
+<td>4</td>
+</tr>
+<tr>
+<td><code>rechnung zahlung NICHT entwurf</code></td>
+<td>898</td>
+<td>20</td>
+<td>3</td>
+</tr>
+<tr>
+<td><code>vertrag NAHE/5 rechnung</code></td>
+<td>73</td>
+<td>13</td>
+<td>3</td>
+</tr>
+<tr>
+<td><code>von:adler datum:2020</code></td>
+<td>0</td>
+<td>20</td>
+<td>0</td>
+</tr>
+<tr>
+<td><code>betrag:1000..2000</code></td>
+<td>2166</td>
+<td>15</td>
+<td>1</td>
+</tr>
+<tr>
+<td><code>typ:pdf anhang:lieferung</code></td>
+<td>150</td>
+<td>9</td>
+<td>2</td>
+</tr>
+<tr>
+<td><code>ist:gesendet hat:frage ist:unbeantwortet</code></td>
+<td>1440</td>
+<td>17</td>
+<td>0</td>
+</tr>
+<tr>
+<td><code>NICHT anhang:lieferung</code></td>
+<td>9850</td>
+<td>5</td>
+<td>0</td>
+</tr>
+</tbody>
+</table>
+<p>Mail öffnen: Mitte 7 ms, längste 9 ms. Erneut nachsehen ohne Änderung: 0.3 s</p>
+<h3 id="t1-100-000-mails-247-mb-4060-anhänge">100.000 Mails (247 MB, 4060 Anhänge)</h3>
+<p>Einlesen 246.0 s (406 Mails/s), Bestand 795 MB, Wortschatz 142698, höchster Speicherbedarf 482 MB.</p>
+<p>Suche während des Einlesens: Mitte 2 ms, längste 5333 ms</p>
+<table>
+<thead>
+<tr>
+<th>Abfrage</th>
+<th>Treffer</th>
+<th>erste Suche ms</th>
+<th>wiederholt ms</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>(alles)</code></td>
+<td>100000</td>
+<td>1424</td>
+<td>1</td>
+</tr>
+<tr>
+<td><code>vertrag</code></td>
+<td>38092</td>
+<td>301</td>
+<td>3</td>
+</tr>
+<tr>
+<td><code>*vertrag*</code></td>
+<td>60215</td>
+<td>123</td>
+<td>3</td>
+</tr>
+<tr>
+<td><code>rechnugn~</code></td>
+<td>38717</td>
+<td>290</td>
+<td>3</td>
+</tr>
+<tr>
+<td><code>"offene frage"</code></td>
+<td>85722</td>
+<td>125</td>
+<td>4</td>
+</tr>
+<tr>
+<td><code>rechnung zahlung NICHT entwurf</code></td>
+<td>8831</td>
+<td>126</td>
+<td>4</td>
+</tr>
+<tr>
+<td><code>vertrag NAHE/5 rechnung</code></td>
+<td>896</td>
+<td>40</td>
+<td>4</td>
+</tr>
+<tr>
+<td><code>von:adler datum:2020</code></td>
+<td>186</td>
+<td>597</td>
+<td>2</td>
+</tr>
+<tr>
+<td><code>betrag:1000..2000</code></td>
+<td>21775</td>
+<td>278</td>
+<td>1</td>
+</tr>
+<tr>
+<td><code>typ:pdf anhang:lieferung</code></td>
+<td>1457</td>
+<td>55</td>
+<td>3</td>
+</tr>
+<tr>
+<td><code>ist:gesendet hat:frage ist:unbeantwortet</code></td>
+<td>14574</td>
+<td>917</td>
+<td>1</td>
+</tr>
+<tr>
+<td><code>NICHT anhang:lieferung</code></td>
+<td>98543</td>
+<td>52</td>
+<td>1</td>
+</tr>
+</tbody>
+</table>
+<p>Mail öffnen: Mitte 55 ms, längste 211 ms. Erneut nachsehen ohne Änderung: 4.7 s</p><h1 id="t2-wie-gut-erkennt-die-wissensengine">Wie gut erkennt die Wissensengine?</h1>
+<p>Gemessen an erfundenen Mails. Die Erwartungen wurden vor der Umsetzung festgelegt (Commit <code>c96cb52</code>) und seitdem nicht geändert. Sie stehen in <code>tests/referenz/</code>.</p>
+<p><strong>Was diese Zahlen nicht sagen:</strong> Regeln und Prüfbestand stammen vom selben Entwickler. Beide Bestände sind klein (22 und 21 Mails) und sauber geschrieben. Über echte Mails sagt das nichts. Dafür ist der Praxistest da.</p>
+<h2 id="t2-zurückgehaltener-bestand-erste-auswertung">Zurückgehaltener Bestand, erste Auswertung</h2>
+<p>Commit <code>5d42b68</code>, Regeln vorher eingefroren. <strong>Das ist die aussagekräftigste Zahl.</strong></p>
+<table>
+<thead>
+<tr>
+<th>Art</th>
+<th>erwartet</th>
+<th>gefunden</th>
+<th>davon richtig</th>
+<th>Trefferquote</th>
+<th>Präzision</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>vorgaenge</td>
+<td>31</td>
+<td>27</td>
+<td>27</td>
+<td>87 %</td>
+<td>100 %</td>
+</tr>
+<tr>
+<td>aussagen</td>
+<td>14</td>
+<td>16</td>
+<td>13</td>
+<td>93 %</td>
+<td>81 %</td>
+</tr>
+<tr>
+<td>widersprueche</td>
+<td>3</td>
+<td>3</td>
+<td>2</td>
+<td>67 %</td>
+<td>67 %</td>
+</tr>
+<tr>
+<td>offen</td>
+<td>2</td>
+<td>5</td>
+<td>2</td>
+<td>100 %</td>
+<td>40 %</td>
+</tr>
+<tr>
+<td>dokumente</td>
+<td>1</td>
+<td>1</td>
+<td>1</td>
+<td>100 %</td>
+<td>100 %</td>
+</tr>
+</tbody>
+</table>
+<p>Verbotene Verbindungen: 0 von 6. Aussagen in Mails ohne Aussage: 0 (geprüft 4 Mails).
+- übersehen, vorgaenge: ['g1', 'g2']
+- übersehen, vorgaenge: ['g1', 'g3']
+- übersehen, vorgaenge: ['g2', 'g4']
+- übersehen, vorgaenge: ['g3', 'g4']
+- übersehen, aussagen: ('g2', 'erledigt', 'here are the proofs')
+- zusätzlich, aussagen: ('b4', 'zusage', 'das mache ich gern.')
+- zusätzlich, aussagen: ('g3', 'entscheidung', 'Go ahead with the print run.')
+- zusätzlich, aussagen: ('m2', 'widerruf', 'leider verzögert sich Ihre Bestellung AB-90412.')
+- übersehen, widersprueche: ('m3', 'm4')
+- zusätzlich, widersprueche: ('b1', 'b7')
+- zusätzlich, offen: ('b2', 'bitte')
+- zusätzlich, offen: ('b4', 'zusage')
+- zusätzlich, offen: ('g1', 'zusage')</p>
+<h3 id="t2-was-daraus-folgte">Was daraus folgte</h3>
+<table>
+<thead>
+<tr>
+<th>Befund</th>
+<th>Ursache</th>
+<th>Änderung</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>MP-3307 nicht als Kennzeichen erkannt, dadurch ein Vorgang zerrissen</td>
+<td>Ausschlussliste hielt „MP…“ für eine Bezeichnung wie MP3</td>
+<td>Ausschluss auf Normen beschränkt</td>
+</tr>
+<tr>
+<td>„vereinbart waren 2.150 EUR“ nicht als Gegenangabe gemeldet</td>
+<td>Das Wertepaar war an anderer Stelle schon gemeldet</td>
+<td>Unterdrückt wird nur noch innerhalb derselben Mail</td>
+</tr>
+<tr>
+<td>„Das mache ich gern“ blieb offen</td>
+<td>Der Satz nennt die Sache nicht</td>
+<td>übernimmt die Sache aus der übrigen Zusage</td>
+</tr>
+</tbody>
+</table>
+<p>Damit ist dieser Bestand verbraucht. Die folgenden Zahlen zeigen nur, dass die Änderungen wirken.</p>
+<h2 id="t2-nach-der-änderung">Nach der Änderung</h2>
+<h3 id="t2-entwicklungsbestand">Entwicklungsbestand</h3>
+<table>
+<thead>
+<tr>
+<th>Art</th>
+<th>erwartet</th>
+<th>gefunden</th>
+<th>davon richtig</th>
+<th>Trefferquote</th>
+<th>Präzision</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>vorgaenge</td>
+<td>42</td>
+<td>42</td>
+<td>42</td>
+<td>100 %</td>
+<td>100 %</td>
+</tr>
+<tr>
+<td>aussagen</td>
+<td>15</td>
+<td>15</td>
+<td>15</td>
+<td>100 %</td>
+<td>100 %</td>
+</tr>
+<tr>
+<td>widersprueche</td>
+<td>3</td>
+<td>3</td>
+<td>3</td>
+<td>100 %</td>
+<td>100 %</td>
+</tr>
+<tr>
+<td>offen</td>
+<td>3</td>
+<td>3</td>
+<td>3</td>
+<td>100 %</td>
+<td>100 %</td>
+</tr>
+<tr>
+<td>dokumente</td>
+<td>3</td>
+<td>3</td>
+<td>3</td>
+<td>100 %</td>
+<td>100 %</td>
+</tr>
+</tbody>
+</table>
+<p>Verbotene Verbindungen: 0 von 7. Aussagen in Mails ohne Aussage: 0 (geprüft 6 Mails).</p>
+<h3 id="t2-zurückgehaltener-bestand-zweite-auswertung">Zurückgehaltener Bestand, zweite Auswertung</h3>
+<table>
+<thead>
+<tr>
+<th>Art</th>
+<th>erwartet</th>
+<th>gefunden</th>
+<th>davon richtig</th>
+<th>Trefferquote</th>
+<th>Präzision</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>vorgaenge</td>
+<td>31</td>
+<td>31</td>
+<td>31</td>
+<td>100 %</td>
+<td>100 %</td>
+</tr>
+<tr>
+<td>aussagen</td>
+<td>14</td>
+<td>17</td>
+<td>14</td>
+<td>100 %</td>
+<td>82 %</td>
+</tr>
+<tr>
+<td>widersprueche</td>
+<td>3</td>
+<td>4</td>
+<td>3</td>
+<td>100 %</td>
+<td>75 %</td>
+</tr>
+<tr>
+<td>offen</td>
+<td>2</td>
+<td>3</td>
+<td>2</td>
+<td>100 %</td>
+<td>67 %</td>
+</tr>
+<tr>
+<td>dokumente</td>
+<td>1</td>
+<td>1</td>
+<td>1</td>
+<td>100 %</td>
+<td>100 %</td>
+</tr>
+</tbody>
+</table>
+<p>Verbotene Verbindungen: 0 von 6. Aussagen in Mails ohne Aussage: 0 (geprüft 4 Mails).
+- zusätzlich, aussagen: ('b4', 'zusage', 'das mache ich gern.')
+- zusätzlich, aussagen: ('g3', 'entscheidung', 'Go ahead with the print run.')
+- zusätzlich, aussagen: ('m2', 'widerruf', 'leider verzögert sich Ihre Bestellung AB-90412.')
+- zusätzlich, widersprueche: ('b1', 'b7')
+- zusätzlich, offen: ('b2', 'bitte')</p>
+<p>Zwei Punkte bleiben bewusst so: Die Aufforderung des Bauamts gilt als offen, weil im Bestand keine Mail steht, mit der der Nachweis eingereicht wurde. Und die geänderte Gaubenbreite zwischen zwei Planfassungen wird gemeldet, obwohl sie in den Erwartungen fehlt; das ist eher eine Lücke der Erwartung.</p><h1 id="t3-architektur">Architektur</h1>
+<pre><code>Fenster (Chrome, Chromium oder Edge ohne Adresszeile, eigenes Profil)   ui/*.js, ohne Framework und Bauschritt
+   │  HTTP nur 127.0.0.1, Schlüssel je Programmstart
+server.py ── schnittstelle.py            ein Aufruf = eine Funktion
+   ├─ suche.py ── abfrage.py ── woerter.py         Text ⇄ Baum → Mengen → Liste, Filter, Begründung
+   ├─ akte.py                                      Vorgangsakte, Stichtag, Entdeckungen, Personen, Themen, Korrekturen
+   ├─ bericht.py                                   Ausgabe als PDF, HTML, Markdown, CSV, JSON; Schutz mit Passwort
+   ├─ anzeige.py                                   geprüftes HTML, Zusammenhang
+   └─ arbeit.Fernlauf ─────── eigener Prozess ───► arbeit.py
+                                                    ├─ einlesen.py ── quellen.py, outlook.py    Quelle → Nachricht → Bestand
+                                                    │     ├─ nachricht.py    Kopf, Text, Zitat, Signatur, Anhänge
+                                                    │     ├─ erkennung.py    Nummern, Beträge, Daten, Fristen, Kennzeichen
+                                                    │     └─ auslesen.py     Anhangstext in einem dritten Prozess mit Zeitgrenze
+                                                    └─ wissen.py ── aussagen.py                 Vorgänge, Aussagen, Widersprüche, Themen
+   beide Prozesse ── speicher.py ── krypto.py      eine Datei, SQLite mit SQLCipher
+</code></pre>
+<p><strong>Warum ein eigener Prozess:</strong> Einlesen und Auswerten rechnen viel. Im selben Python-Prozess bremsten sie jede Suche bis auf Sekunden aus. Auftrag und Schlüssel gehen über die Standardeingabe, nie über die Befehlszeile. Fortschritt kommt zeilenweise als JSON zurück. Stürzt der Hilfsprozess ab, bleibt das Fenster bedienbar, und der nächste Lauf macht an der gespeicherten Stelle weiter.</p>
+<h2 id="t3-entscheidungen">Entscheidungen</h2>
+<table>
+<thead>
+<tr>
+<th>Entscheidung</th>
+<th>Grund</th>
+<th>Verworfen</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Python und SQLite, Oberfläche im App-Fenster des Browsers</td>
+<td>Dieselbe Technik wie Aktenkern: Verschlüsselung, Server und Paketbau waren vorhanden und geprüft. Läuft unter Windows und Linux ohne Bauschritt.</td>
+<td>Tauri: kleineres eigenes Fenster, aber Rust für Mailparser, PDF und Verschlüsselung neu. Die Oberfläche spricht nur über die Schnittstelle, eine Tauri-Hülle bleibt also möglich.</td>
+</tr>
+<tr>
+<td>Originale in der Datenbank, gepackt</td>
+<td>100.000 Einzeldateien machen Sicherung und Umzug langsam</td>
+<td>Einzeldateien wie im Aktenkern</td>
+</tr>
+<tr>
+<td>Suchverzeichnis hält Wörter, wie sie dastehen; Lockerung erst beim Suchen über den Wortschatz</td>
+<td>Die genaue Suche bleibt genau, das Programm kann zeigen, was es mitgesucht hat</td>
+<td>zweites Verzeichnis mit Stammformen</td>
+</tr>
+<tr>
+<td>Trefferlisten als Bitmengen, dreiwertige Logik</td>
+<td>UND, ODER, NICHT kosten auch bei 100.000 Mails fast nichts; „ungewiss“ rechnet richtig mit</td>
+<td>alles in einer SQL-Abfrage</td>
+</tr>
+<tr>
+<td>Regeln und Zählen statt Sprachmodell</td>
+<td>jeder Fund nennt seine Stelle und Regel, läuft auf jedem Rechner, kostet nichts</td>
+<td>Sprachmodell: laut V3 nur auf Freigabe</td>
+</tr>
+<tr>
+<td>Vorgang = zusammenhängende Teile eines Netzes, in dem nur belegte Beziehungen verbinden</td>
+<td>Eine schwache Ähnlichkeit darf nie zwei Sachen verschmelzen</td>
+<td>Gruppieren nach Ähnlichkeit</td>
+</tr>
+<tr>
+<td>Korrekturen hängen am Abdruck der Mail, nicht an Nummern der Datenbank</td>
+<td>Alles Abgeleitete darf jederzeit weggeworfen und neu berechnet werden</td>
+<td>Korrektur am Ergebnis</td>
+</tr>
+<tr>
+<td>Passwortgeschützte Ausgabe als HTML mit Web Crypto (PBKDF2, AES-256-GCM)</td>
+<td>öffnet sich ohne Zusatzprogramm, geprüfte Verfahren</td>
+<td>ZIP-Verschlüsselung: Windows öffnet nur die unsichere alte Art</td>
+</tr>
+</tbody>
+</table>
+<h2 id="t3-wissensengine">Wissensengine</h2>
+<ol>
+<li><strong>Aussagen</strong> (<code>aussagen.py</code>): Text in Sätze zerlegen, je Satz höchstens eine Aussage: Zusage, Bitte, Entscheidung, Widerruf, Erledigung. Bedingtes („würden“), Berichtetes („angeblich“) und Floskeln fallen heraus. Gespeichert werden Wortlaut, Stelle und Regelname.</li>
+<li><strong>Beziehungen</strong> (<code>wissen.py</code>), jede mit Art, Wert, Gewicht und Status:</li>
+</ol>
+<table>
+<thead>
+<tr>
+<th>Art</th>
+<th>Grund</th>
+<th>verbindet von selbst</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Antwort</td>
+<td>Kennung im Kopf der Mail</td>
+<td>ja</td>
+</tr>
+<tr>
+<td>Nummer</td>
+<td>gleiche kennzeichnende Nummer mit gemeinsamem Beteiligten; Nummern in mehr als 40 Gesprächen zählen nicht</td>
+<td>ja</td>
+</tr>
+<tr>
+<td>Datei</td>
+<td>bytegleicher Anhang</td>
+<td>ja</td>
+</tr>
+<tr>
+<td>Fassung</td>
+<td>Dokument zu großen Teilen gleich (MinHash, dann genauer Vergleich)</td>
+<td>nur mit gemeinsamem Beteiligten</td>
+</tr>
+<tr>
+<td>Folge</td>
+<td>zeitlich nah und seltene gemeinsame Wörter</td>
+<td>nein, Hinweis</td>
+</tr>
+</tbody>
+</table>
+<ol start="3">
+<li><strong>Vorgänge</strong>: Gespräche, die über belegte Beziehungen zusammenhängen. Handentscheidungen gehen vor, auch trennende.</li>
+<li><strong>Bewertung</strong>: Zusage oder Bitte gilt als erledigt, wenn eine spätere Mail die passende Tat zeigt (gesendete Datei, Zahlung, ausdrückliche Erledigung). Sonst „offen“, was nur heißt: im Bestand nicht belegt.</li>
+<li><strong>Widersprüche</strong>: verschiedene Beträge oder Tage zur selben Sache, widerrufene Zusagen, geänderte Werte zwischen Dokumentfassungen. Immer „Hinweis“, bis ein Mensch entscheidet.</li>
+</ol>
+<p>Gemessene Güte: <code>ERKENNUNGSGUETE.md</code>.</p>
+<h2 id="t3-datenmodell-fassung-2">Datenmodell (Fassung 2)</h2>
+<table>
+<thead>
+<tr>
+<th>Tabelle</th>
+<th>Inhalt</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>quelle</code>, <code>ordner</code>, <code>datei</code></td>
+<td>Herkunft; <code>datei.stelle</code> ist der Punkt für die Wiederaufnahme</td>
+</tr>
+<tr>
+<td><code>original</code></td>
+<td>unveränderte Mail, gepackt, mit SHA-256</td>
+</tr>
+<tr>
+<td><code>mail</code>, <code>inhalt</code>, <code>adresse</code></td>
+<td>Kopfdaten; Text getrennt nach eigen, Zitat, Signatur (gepackt)</td>
+</tr>
+<tr>
+<td><code>fundort</code></td>
+<td>jede Stelle, an der eine Mail liegt, mit Labels und Lesestatus</td>
+</tr>
+<tr>
+<td><code>anhang</code></td>
+<td>Name, Art, Prüfsumme, Text, Lesezustand mit Grund</td>
+</tr>
+<tr>
+<td><code>fund</code></td>
+<td>Nummer, Betrag, Datum, Frist mit Stelle, Methode und sicher ja/nein</td>
+</tr>
+<tr>
+<td><code>fehlend</code></td>
+<td>Kennungen erwähnter, nicht vorhandener Mails</td>
+</tr>
+<tr>
+<td><code>gesperrt</code></td>
+<td>Prüfsummen entfernter Mails, damit sie nicht wiederkommen</td>
+</tr>
+<tr>
+<td><code>volltext</code>, <code>wort</code></td>
+<td>Suchverzeichnis und Wortschatz</td>
+</tr>
+<tr>
+<td><code>aussage</code>, <code>beziehung</code>, <code>dokument</code>, <code>vorgang</code>, <code>vorgang_mail</code>, <code>widerspruch</code>, <code>schlagwort</code></td>
+<td>abgeleitet, jederzeit neu berechenbar</td>
+</tr>
+<tr>
+<td><code>korrektur</code>, <code>notiz</code></td>
+<td>vom Menschen, wird nie neu berechnet</td>
+</tr>
+<tr>
+<td><code>suche</code>, <code>einstellung</code>, <code>problem</code></td>
+<td>gespeicherte Suchen, Einstellungen, Auffälligkeiten</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Umstieg von Fassung 1:</strong> beim ersten Öffnen in einem Vorgang; bricht er ab, bleibt die alte Fassung stehen. Danach werden die Vorgänge berechnet. Ein Weg zurück besteht nur über die Sicherung.</p>
+<p><strong>Was „Original unverändert“ heißt:</strong> Thunderbird schreibt eigene Verwaltungszeilen (<code>X-Mozilla-Status</code> und ähnliche) in den Kopf und ändert sie beim Lesen. Sie werden abgetrennt und am Fundort aufbewahrt, alles andere bleibt bytegenau. <strong>Ausnahme Outlook:</strong> PST, OST und MSG enthalten keine fertige Mail. MailTrace baut sie nach und kennzeichnet sie als umgewandelt.</p>
+<p><strong>Wann zwei Mails eine sind:</strong> gleiche Kennung, gleiches Datum, gleicher Absender, Betreff, Text und gleiche Anhänge. Unterscheidet sich etwas davon, bleiben beide, mit Hinweis.</p>
+<h2 id="t3-mailtransport-stufen-3-und-4-noch-nicht-gebaut">Mailtransport (Stufen 3 und 4, noch nicht gebaut)</h2>
+<p>Der Transport wird eine weitere Quelle neben <code>quellen.py</code>. Festgelegt ist die Grenze, damit nichts umgebaut werden muss:</p>
+<ul>
+<li><strong>Lesen:</strong> Ein Adapter liefert Ordner und zu jedem Ordner <code>(Stelle, Rohdaten, Kennzeichen, Labels)</code>. Mehr braucht <code>einlesen.py</code> nicht. Die Stelle ist bei MBOX der Byte-Versatz, bei IMAP <code>UIDVALIDITY</code> und <code>UID</code>.</li>
+<li><strong>Nachricht und Ablageort sind getrennt</strong> (<code>mail</code> gegen <code>fundort</code>). Serverkennungen gehören an den Fundort, nie an die Mail.</li>
+<li><strong>Schreiben ist ein eigenes Modul</strong> mit eigenem Auftragsspeicher. Suche, Wissensengine und Einlesen bekommen keinen Zugriff darauf und damit technisch keine Möglichkeit, auf dem Server etwas zu ändern.</li>
+<li><strong>Zugangsdaten</strong> kommen in den Tresor des Betriebssystems, nie in den Bestand.</li>
+</ul>
+<h2 id="t3-anschluss-anderer-programme">Anschluss anderer Programme</h2>
+<ul>
+<li><strong>JSON-Bericht</strong> eines Vorgangs mit Mails, Aussagen, Beziehungen, Gründen und Status; für IncidentTrace oder Aktenkern gedacht.</li>
+<li><strong>CSV</strong> der Trefferliste und der Akte, <strong>EML</strong> jeder Mail.</li>
+<li>Eine dauerhaft offene Schnittstelle nach außen gibt es bewusst nicht: Sie wäre ein zweiter Zugang zu allen Mails.</li>
+</ul>
+<h2 id="t3-sicherheit">Sicherheit</h2>
+<ul>
+<li>Bindung an 127.0.0.1, Prüfung von Host und Herkunft, Schlüssel je Start als Cookie, eigene Kopfzeile für jeden Aufruf.</li>
+<li>Mails als HTML: Freigabeliste (nh3), dann ein Rahmen mit <code>sandbox</code> ohne Rechte und einer Inhaltsrichtlinie, die jede Verbindung verbietet.</li>
+<li>Anhänge und Outlook-Dateien: eigener Prozess, Zeitgrenze (40 und 120 Sekunden), begrenztes Entpacken, kein DOCTYPE. Unter Linux zusätzlich höchstens 1,5 GB Speicher für Anhänge; unter Windows fehlt diese Grenze.</li>
+<li>Dienstliche Bestände verlangen Passwort und Freigabevermerk; der Vermerk liegt im verschlüsselten Teil.</li>
+<li>Netzverbindungen des Programms: keine. Das Fenster ist ein Browserprozess, dessen Hintergrunddienste per Startoption abgeschaltet sind.</li>
+</ul><h1 id="t4-marktvergleich">Marktvergleich</h1>
+<p>Stand 28.12.2026. Grundlage sind öffentlich abrufbare Seiten, <strong>keines der Produkte wurde selbst getestet</strong>. Wo eine Angabe fehlt, steht das da; eine Lücke heißt nicht, dass es die Funktion nicht gibt.</p>
+<p><strong>Zeichen:</strong> ● dokumentiert · ◐ mit Einschränkung dokumentiert · – laut Quelle nicht vorhanden · ? nichts Verlässliches gefunden</p>
+<table>
+<thead>
+<tr>
+<th>Produkt</th>
+<th>Mailbetrieb</th>
+<th>Suche in Anhängen</th>
+<th>Verknüpfte Bedingungen</th>
+<th>Wortabstand</th>
+<th>Beziehungen, Zeitachse</th>
+<th>Linux</th>
+<th>Quelle</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Outlook</td>
+<td>●</td>
+<td>● viele Arten</td>
+<td>● Felder und Suchordner</td>
+<td>?</td>
+<td>?</td>
+<td>?</td>
+<td><a href="https://support.microsoft.com/office/learn-to-narrow-your-search-criteria-for-better-searches-in-outlook-d824d1e9-a255-4c8a-8553-276fb895a8da">Microsoft: Suche</a>, <a href="https://support.microsoft.com/en-au/outlook/use-outlook-s-built-in-search-filters">Suchordner</a></td>
+</tr>
+<tr>
+<td>Thunderbird</td>
+<td>●</td>
+<td>?</td>
+<td>● Filter, gespeicherte Suchen</td>
+<td>?</td>
+<td>?</td>
+<td>●</td>
+<td><a href="https://support.mozilla.org/en-US/kb/global-search">Mozilla: Globale Suche</a></td>
+</tr>
+<tr>
+<td>Gmail</td>
+<td>●</td>
+<td>◐ Dateiname dokumentiert</td>
+<td>●</td>
+<td>● AROUND</td>
+<td>?</td>
+<td>im Browser</td>
+<td><a href="https://support.google.com/mail/answer/7190">Google: Suchoperatoren</a></td>
+</tr>
+<tr>
+<td>eM Client</td>
+<td>●</td>
+<td>● wenn heruntergeladen</td>
+<td>●</td>
+<td>?</td>
+<td>?</td>
+<td>?</td>
+<td><a href="https://www.emclient.com/webdocumentation/en/10.0/emclient/Content/Getting%20Started/Search.htm">eM Client: Suche</a></td>
+</tr>
+<tr>
+<td>Mailbird</td>
+<td>●</td>
+<td>?</td>
+<td>?</td>
+<td>?</td>
+<td>?</td>
+<td>–</td>
+<td><a href="https://alternativeto.getmailbird.com/compare/mailbird-vs-mailspring/">Anbietervergleich</a></td>
+</tr>
+<tr>
+<td>Mailspring</td>
+<td>●</td>
+<td>?</td>
+<td>◐ „Advanced search“</td>
+<td>?</td>
+<td>?</td>
+<td>●</td>
+<td><a href="https://alternativeto.getmailbird.com/compare/mailbird-vs-mailspring/">Anbietervergleich</a>, Lizenz <a href="https://opensource.com/business/18/1/desktop-email-clients">GPLv3</a></td>
+</tr>
+<tr>
+<td>MailStore Home</td>
+<td>– nur Archiv</td>
+<td>●</td>
+<td>◐</td>
+<td>?</td>
+<td>?</td>
+<td>–</td>
+<td><a href="https://www.ghacks.net/2017/03/30/email-archiving-software-mailstore-home-10-1-is-out/">ghacks 10.1</a>, <a href="https://www.ghacks.net/2018/04/19/mailstore-home-11-0/">11.0</a></td>
+</tr>
+<tr>
+<td>ePADD</td>
+<td>– nur Archiv</td>
+<td>◐ Durchsicht</td>
+<td>●</td>
+<td>?</td>
+<td>● Personen und Begriffe im Zeitverlauf</td>
+<td>?</td>
+<td><a href="https://github.com/ePADD/epadd">GitHub</a>, <a href="https://digitalhumanities.stanford.edu/epadd-new-platform-conducting-dh-research-email-correspondence">Stanford</a></td>
+</tr>
+<tr>
+<td>MailXaminer</td>
+<td>– Forensik</td>
+<td>● mit Texterkennung</td>
+<td>● auch unscharf und Muster</td>
+<td>●</td>
+<td>● Verbindungen, Zeitachse</td>
+<td>?</td>
+<td><a href="https://forensics.wiki/mailxaminer">forensics.wiki</a>, <a href="https://www.legaltechnologyhub.com/vendors/mailxaminer/">Übersicht</a></td>
+</tr>
+<tr>
+<td>Relativity</td>
+<td>– Prüfplattform</td>
+<td>?</td>
+<td>?</td>
+<td>?</td>
+<td>● Gespräche, Namensabgleich, Fast-Duplikate</td>
+<td>?</td>
+<td><a href="https://help.relativity.com/Server2022/Content/Relativity/Analytics/Structured_analytics_set_tab.htm">Strukturierte Analyse</a></td>
+</tr>
+<tr>
+<td>msgvault</td>
+<td>◐ Abruf und Archiv, kein Versand gefunden</td>
+<td>?</td>
+<td>● wie Gmail</td>
+<td>?</td>
+<td>◐ Personen, Auswertungen</td>
+<td>●</td>
+<td><a href="https://github.com/kenn-io/msgvault">GitHub, MIT</a></td>
+</tr>
+<tr>
+<td>Fabric (fabric.so)</td>
+<td>–</td>
+<td>● Dateien im Arbeitsbereich</td>
+<td>◐ nach Bedeutung</td>
+<td>?</td>
+<td>?</td>
+<td>im Browser</td>
+<td><a href="https://fabric.so/for-your/emails">Mails in Fabric</a></td>
+</tr>
+<tr>
+<td>BitSpool</td>
+<td>?</td>
+<td>?</td>
+<td>?</td>
+<td>?</td>
+<td>?</td>
+<td>?</td>
+<td><strong>Nicht auffindbar</strong></td>
+</tr>
+<tr>
+<td>Gajaro</td>
+<td>?</td>
+<td>?</td>
+<td>?</td>
+<td>?</td>
+<td>?</td>
+<td>?</td>
+<td><strong>Nicht auffindbar</strong></td>
+</tr>
+</tbody>
+</table>
+<p>Zu BitSpool und Gajaro lieferte je eine Suche nur fremde Produkte. Falls du eine Adresse hast, prüfe ich sie nach.</p>
+<h2 id="t4-was-sich-daraus-ergibt">Was sich daraus ergibt</h2>
+<ol>
+<li><strong>Gewöhnliche Mailprogramme suchen gut, erklären aber keinen Zusammenhang.</strong> In den gefundenen Unterlagen zu Outlook, Thunderbird, Gmail, eM Client, Mailbird und Mailspring steht nichts von Vorgängen über mehrere Gespräche hinweg.</li>
+<li><strong>Zusammenhänge gibt es in Forensik und Aktenprüfung.</strong> MailXaminer und Relativity zeigen, welche Bausteine sich bewährt haben: Gespräche, Namensabgleich, Fast-Duplikate, Zeitachse. Beides sind Werkzeuge für Ermittler und Kanzleien.</li>
+<li><strong>Am nächsten kommt msgvault:</strong> offen, lokal, mit Volltextsuche auf derselben Technik (SQLite FTS5). Es zielt auf Archivieren, Auswerten und das Befragen durch KI. Vorgangsakten mit Belegen oder ein Umgang mit ungewissen Treffern waren in den Unterlagen nicht zu finden.</li>
+<li><strong>Fabric</strong> arbeitet als Onlinedienst. Das scheidet für MailTrace aus, weil Mails den Rechner nicht verlassen sollen.</li>
+</ol>
+<p><strong>Nicht behauptet wird</strong>, dass MailTrace als Einziges etwas kann. Dafür reicht eine Durchsicht öffentlicher Seiten nicht.</p>
+<h2 id="t4-übernommene-ideen-kein-übernommener-code">Übernommene Ideen, kein übernommener Code</h2>
+<table>
+<thead>
+<tr>
+<th>Idee</th>
+<th>Vorbild</th>
+<th>In MailTrace</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Gespräche samt Lücken</td>
+<td>Relativity</td>
+<td>vorhanden</td>
+</tr>
+<tr>
+<td>Fast-Duplikate und Fassungen</td>
+<td>Relativity</td>
+<td>Stufe 2</td>
+</tr>
+<tr>
+<td>Mehrere Adressen einer Person zusammenführen</td>
+<td>Relativity, ePADD</td>
+<td>Stufe 2, nur auf Bestätigung</td>
+</tr>
+<tr>
+<td>Beziehungen und Zeitachse</td>
+<td>MailXaminer</td>
+<td>Stufe 2</td>
+</tr>
+<tr>
+<td>Wortabstand</td>
+<td>Gmail, MailXaminer</td>
+<td>vorhanden</td>
+</tr>
+</tbody>
+</table>
+<h2 id="t4-bausteine-für-outlook-dateien">Bausteine für Outlook-Dateien</h2>
+<table>
+<thead>
+<tr>
+<th>Baustein</th>
+<th>Lizenz</th>
+<th>Befund</th>
+<th>Entscheidung</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><a href="https://github.com/libyal/libpff">libpff</a> (PST, OST)</td>
+<td>LGPLv3+</td>
+<td>gepflegt, fertige Pakete für Windows und Linux; der Anbieter nennt den Stand selbst „alpha“</td>
+<td>verwenden, im eigenen Prozess, als „in Erprobung“ kennzeichnen</td>
+</tr>
+<tr>
+<td>java-libpst</td>
+<td>–</td>
+<td>braucht Java</td>
+<td>nein</td>
+</tr>
+<tr>
+<td>extract-msg (MSG)</td>
+<td>GPL</td>
+<td>würde MailTrace auf GPL festlegen</td>
+<td>nein</td>
+</tr>
+<tr>
+<td>olefile (Behälterformat von MSG)</td>
+<td>BSD</td>
+<td>klein, stabil</td>
+<td>verwenden; die MSG-Felder liest MailTrace selbst</td>
+</tr>
+<tr>
+<td>python-oxmsg (MSG)</td>
+<td>MIT</td>
+<td>Fassung 0.0.2, noch jung</td>
+<td>nein, olefile genügt</td>
+</tr>
+</tbody>
+</table><h1 id="t5-soll-ist-abgleich-mit-der-master-anweisung-v3">Soll-Ist-Abgleich mit der Master-Anweisung V3</h1>
+<p>Ausgangspunkt: Fassung 0.1.0 (Commit <code>6b17b42</code>, 28.12.2026). Diese Liste ist der Arbeitsplan; der jeweils aktuelle Stand steht in <code>STAND.md</code>.</p>
+<p><strong>✔</strong> vorhanden und geprüft · <strong>◐</strong> teilweise · <strong>✘</strong> fehlt · Spalte „Stufe“ nach Abschnitt 11 der V3</p>
+<table>
+<thead>
+<tr>
+<th>Nr.</th>
+<th>Forderung der V3 (Abschnitt)</th>
+<th>0.1.0</th>
+<th>Was fehlt</th>
+<th>Stufe</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td>Windows und Linux gleichberechtigt, Pakete für beide (1, 2)</td>
+<td>◐</td>
+<td>Linux läuft aus dem Quelltext, kein Paket, unterstützte Distributionen nicht benannt</td>
+<td>1</td>
+</tr>
+<tr>
+<td>2</td>
+<td>Marktvergleich mit Belegen (2)</td>
+<td>✘</td>
+<td>alles</td>
+<td>1</td>
+</tr>
+<tr>
+<td>3</td>
+<td>Bestand im Atlas geführt (2)</td>
+<td>◐</td>
+<td>Übergabenotiz ja, Eintrag nein</td>
+<td>1</td>
+</tr>
+<tr>
+<td>4</td>
+<td>Transportadapter vorgesehen (2)</td>
+<td>✘</td>
+<td>Schnittstelle beschreiben und absichern</td>
+<td>1</td>
+</tr>
+<tr>
+<td>5</td>
+<td>Kanonische Kennungen, getrennte Synchronisationsdaten (2)</td>
+<td>◐</td>
+<td><code>mail</code>, <code>fundort</code> trennen Nachricht und Ablageort; Synchronisationsdaten kommen mit Stufe 3</td>
+<td>1, 3</td>
+</tr>
+<tr>
+<td>6</td>
+<td>Thunderbird, MBOX, EML, Maildir, Takeout (4)</td>
+<td>✔</td>
+<td>mit echtem Profil ungeprüft; laufendes Thunderbird nicht behandelt</td>
+<td>1</td>
+</tr>
+<tr>
+<td>7</td>
+<td>MSG, PST (4)</td>
+<td>✘</td>
+<td>untersuchen und, wo verlässlich, bauen</td>
+<td>1</td>
+</tr>
+<tr>
+<td>8</td>
+<td>Keine Vorauswahl der Konten (Auftrag)</td>
+<td>✘</td>
+<td>Konten waren vorab angehakt</td>
+<td>1</td>
+</tr>
+<tr>
+<td>9</td>
+<td>Suchzentrale, Text ⇄ Bausteine (5)</td>
+<td>✔</td>
+<td></td>
+<td>1</td>
+</tr>
+<tr>
+<td>10</td>
+<td>Vergleich zweier Suchergebnisse (5)</td>
+<td>✘</td>
+<td>neu, weggefallen, anders gruppiert</td>
+<td>1</td>
+</tr>
+<tr>
+<td>11</td>
+<td>Suche nach Beziehungen, Mehrschritt (5)</td>
+<td>✘</td>
+<td>gleiche Nummer, gleicher Anhang, Antwort auf</td>
+<td>2</td>
+</tr>
+<tr>
+<td>12</td>
+<td>Spanisch: Akzente, Formate (5)</td>
+<td>◐</td>
+<td>Akzente ja, eigene Prüfungen wenige</td>
+<td>1</td>
+</tr>
+<tr>
+<td>13</td>
+<td>Spaltenauswahl und eigene Layoutnamen (8)</td>
+<td>✘</td>
+<td></td>
+<td>2</td>
+</tr>
+<tr>
+<td>14</td>
+<td>Alle Meldungen, Hilfe und Handbuch in drei Sprachen (8)</td>
+<td>◐</td>
+<td>Meldungen des Programms nur Deutsch, Handbuch nur Deutsch</td>
+<td>1</td>
+</tr>
+<tr>
+<td>15</td>
+<td>Selektives Löschen, Neuaufbau des Verzeichnisses (9)</td>
+<td>✘</td>
+<td></td>
+<td>1</td>
+</tr>
+<tr>
+<td>16</td>
+<td>Exporte gekennzeichnet und geschützt (9, 10)</td>
+<td>✘</td>
+<td>kein Hinweis, kein Schutz</td>
+<td>1</td>
+</tr>
+<tr>
+<td>17</td>
+<td>Sicherung und Wiederherstellung geprüft (9, 11)</td>
+<td>◐</td>
+<td>Anlegen geprüft, vollständige Wiederherstellung über die Oberfläche nicht</td>
+<td>1</td>
+</tr>
+<tr>
+<td>18</td>
+<td>Dienstliche Bestände erst nach dokumentierter Freigabe (9)</td>
+<td>✘</td>
+<td>nur im Handbuch erwähnt</td>
+<td>1</td>
+</tr>
+<tr>
+<td>19</td>
+<td>Testdaten, lokaler Import und echtes Konto erkennbar (3)</td>
+<td>◐</td>
+<td>Beispielbestand heißt so, sonst keine Kennzeichnung</td>
+<td>1</td>
+</tr>
+<tr>
+<td>20</td>
+<td>Speicherbedarf und Tempo beim Einlesen (11)</td>
+<td>◐</td>
+<td>Bestand dreimal so groß wie die Quelle, einzelne Suchen 5 s</td>
+<td>1</td>
+</tr>
+<tr>
+<td>21</td>
+<td>30 Recherchefragen für den Praxistest (11)</td>
+<td>✘</td>
+<td></td>
+<td>1</td>
+</tr>
+<tr>
+<td>22</td>
+<td>Vorgänge über Gespräche hinweg, Akten (6, 8)</td>
+<td>◐</td>
+<td>nur Vorschläge über gleiche Nummern</td>
+<td>2</td>
+</tr>
+<tr>
+<td>23</td>
+<td>Zusagen, Entscheidungen, Widerrufe, Widersprüche, offene Punkte (6)</td>
+<td>✘</td>
+<td></td>
+<td>2</td>
+</tr>
+<tr>
+<td>24</td>
+<td>Personen, Firmen, mögliche Aliase (6)</td>
+<td>✘</td>
+<td></td>
+<td>2</td>
+</tr>
+<tr>
+<td>25</td>
+<td>Themen (6)</td>
+<td>✘</td>
+<td></td>
+<td>2</td>
+</tr>
+<tr>
+<td>26</td>
+<td>Dokumente: gleich, ähnlich, Fassungen (6)</td>
+<td>✘</td>
+<td></td>
+<td>2</td>
+</tr>
+<tr>
+<td>27</td>
+<td>Zeitachse, Stand zu einem Stichtag (6)</td>
+<td>✘</td>
+<td></td>
+<td>2</td>
+</tr>
+<tr>
+<td>28</td>
+<td>Entdeckungen: begründete Vorschläge (6)</td>
+<td>✘</td>
+<td></td>
+<td>2</td>
+</tr>
+<tr>
+<td>29</td>
+<td>Texterkennung (6)</td>
+<td>✘</td>
+<td>Baustein vorhanden, Paket würde stark wachsen</td>
+<td>2</td>
+</tr>
+<tr>
+<td>30</td>
+<td>Status je Aussage, Korrekturen bleiben (7)</td>
+<td>✘</td>
+<td></td>
+<td>2</td>
+</tr>
+<tr>
+<td>31</td>
+<td>Beziehungsgraph und Tabelle, Notizen (8)</td>
+<td>✘</td>
+<td></td>
+<td>2</td>
+</tr>
+<tr>
+<td>32</td>
+<td>Berichte in Markdown, HTML, PDF, JSON, CSV, pseudonymisiert (10)</td>
+<td>◐</td>
+<td>nur CSV</td>
+<td>2</td>
+</tr>
+<tr>
+<td>33</td>
+<td>Referenzfälle vor der Umsetzung, zurückgehaltener Bestand (11)</td>
+<td>✘</td>
+<td></td>
+<td>2</td>
+</tr>
+<tr>
+<td>34</td>
+<td>Konten, Abruf, Synchronisation (3)</td>
+<td>✘</td>
+<td></td>
+<td>3</td>
+</tr>
+<tr>
+<td>35</td>
+<td>Schreiben, Senden, Serveraktionen (3)</td>
+<td>✘</td>
+<td></td>
+<td>4</td>
+</tr>
+<tr>
+<td>36</td>
+<td>Modellbetrieb (7)</td>
+<td>✘</td>
+<td>nur auf Freigabe</td>
+<td>5</td>
+</tr>
+</tbody>
+</table>
+<h2 id="t5-ursache-des-speicherbedarfs">Ursache des Speicherbedarfs</h2>
+<p>Gemessen mit 10.000 erfundenen Mails (25,8 MB Quelle, 83,3 MB Bestand):</p>
+<table>
+<thead>
+<tr>
+<th>Teil</th>
+<th>Größe</th>
+<th>davon ungenutzt</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Originale</strong></td>
+<td><strong>37,3 MB</strong></td>
+<td><strong>24,4 MB</strong></td>
+</tr>
+<tr>
+<td>Textfassung</td>
+<td>14,6 MB</td>
+<td>2,7 MB</td>
+</tr>
+<tr>
+<td>Kopfdaten</td>
+<td>7,0 MB</td>
+<td>0,7 MB</td>
+</tr>
+<tr>
+<td>Suchverzeichnis</td>
+<td>6,6 MB</td>
+<td>0,1 MB</td>
+</tr>
+<tr>
+<td>Nummern, Beträge, Daten mit Verzeichnissen</td>
+<td>6,2 MB</td>
+<td>0,4 MB</td>
+</tr>
+<tr>
+<td>übrige Tabellen und Verzeichnisse</td>
+<td>11 MB</td>
+<td>1 MB</td>
+</tr>
+</tbody>
+</table>
+<p>Die gepackten Originale brauchen nur 12 MB, belegen aber das Dreifache. Schuld ist die Tabellenart (<code>WITHOUT ROWID</code>): SQLite legt dort lange Werte einzeln auf eigene Seiten und lässt den Rest leer. Nicht das Suchverzeichnis ist also das Problem.</p><h1 id="t6-lizenzen-der-bausteine">Lizenzen der Bausteine</h1>
+<p>Die vollständigen Texte liegen im Paket im Ordner <code>Lizenzen</code>. Genaue Fassungen und Prüfsummen: <code>requirements.lock</code> (Windows), <code>requirements-linux.lock</code>.</p>
+<table>
+<thead>
+<tr>
+<th>Baustein</th>
+<th>Wozu</th>
+<th>Lizenz</th>
+<th>Im Paket</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Python 3.13 (python-build-standalone)</td>
+<td>Laufzeit</td>
+<td>PSF-2.0, dazu Lizenzen mitgelieferter Bibliotheken</td>
+<td>ja</td>
+</tr>
+<tr>
+<td>sqlcipher3, darin SQLCipher, SQLite, OpenSSL</td>
+<td>verschlüsselte Datenbank</td>
+<td>zlib-Art; BSD-3-Clause; gemeinfrei; Apache-2.0</td>
+<td>ja</td>
+</tr>
+<tr>
+<td>cryptography</td>
+<td>Schlüssel, geschützte Ausgabe</td>
+<td>Apache-2.0 oder BSD-3-Clause</td>
+<td>ja</td>
+</tr>
+<tr>
+<td>cffi, pycparser</td>
+<td>Unterbau von cryptography</td>
+<td>MIT-0; BSD-3-Clause</td>
+<td>ja</td>
+</tr>
+<tr>
+<td>nh3</td>
+<td>fremdes HTML entschärfen</td>
+<td>MIT</td>
+<td>ja</td>
+</tr>
+<tr>
+<td>pypdfium2, PDFium</td>
+<td>PDF lesen und schreiben</td>
+<td>BSD-3-Clause, Apache-2.0, dazu Bestandteile von PDFium</td>
+<td>ja</td>
+</tr>
+<tr>
+<td>libpff-python</td>
+<td>PST und OST lesen</td>
+<td><strong>LGPL-3.0-or-later</strong></td>
+<td>ja</td>
+</tr>
+<tr>
+<td>olefile</td>
+<td>MSG lesen</td>
+<td>BSD-2-Clause</td>
+<td>ja</td>
+</tr>
+<tr>
+<td>Atkinson Hyperlegible Next, Source Sans 3</td>
+<td>Schriften</td>
+<td>OFL-1.1</td>
+<td>ja</td>
+</tr>
+<tr>
+<td>Tesseract</td>
+<td>Texterkennung</td>
+<td>Apache-2.0</td>
+<td>nein, freiwillig vom Nutzer installiert</td>
+</tr>
+</tbody>
+</table>
+<p><strong>LGPL bei libpff:</strong> Der Baustein liegt als eigene, austauschbare Datei im Paket und ist unverändert. Wer MailTrace weitergibt, muss den Lizenztext und den Bezug zum Quelltext (github.com/libyal/libpff) mitgeben. MailTrace selbst wird dadurch nicht zur LGPL. Das ist eine technische Einordnung, keine Rechtsberatung.</p>
+<p><strong>MailTrace selbst</strong> hat noch keine Lizenz. Vor einer Weitergabe an andere ist das festzulegen.</p><h1 id="t7-entwicklungslogbuch">Entwicklungslogbuch</h1>
+<h2 id="t7-2026-12-28-0-2-0-v3-rest-von-stufe-1-wissensengine">2026-12-28 – 0.2.0: V3, Rest von Stufe 1, Wissensengine</h2>
+<p><strong>Auftrag:</strong> V3 hinterlegen, Soll-Ist-Abgleich, offene Punkte der Stufe 1, danach die Wissensengine ohne Sprachmodell. Der Abgleich steht in <code>SOLL_IST_V3.md</code>.</p>
+<h3 id="t7-ablauf-in-commits">Ablauf in Commits</h3>
+<table>
+<thead>
+<tr>
+<th>Commit</th>
+<th>Inhalt</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>f0504c4</code></td>
+<td>V3, Soll-Ist-Abgleich, Marktvergleich</td>
+</tr>
+<tr>
+<td><code>c96cb52</code></td>
+<td>Referenzfälle, <strong>bevor</strong> es Erkennungsregeln gab</td>
+</tr>
+<tr>
+<td><code>5d42b68</code></td>
+<td>Regeln eingefroren, danach erste Auswertung des zurückgehaltenen Bestands</td>
+</tr>
+<tr>
+<td><code>dc58d29</code></td>
+<td>Akten, Entdeckungen, Berichte, Entfernen, Wiederherstellen, Praxistest, Übersetzungen</td>
+</tr>
+<tr>
+<td><code>416a81f</code>, <code>3f1ac42</code></td>
+<td>Linux-Paket, Selbsttest, Prüfablauf für beide Systeme</td>
+</tr>
+</tbody>
+</table>
+<h3 id="t7-übernahmematrix">Übernahmematrix</h3>
+<table>
+<thead>
+<tr>
+<th>Funktion</th>
+<th>Vorhanden</th>
+<th>Entscheidung</th>
+<th>Begründung</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Verknüpfen mit Grund, belegt oder vermutet</td>
+<td><code>cmp-data-verknuepfung-mit-grund</code> (MEIN-AKTENSCHRANK <code>wissen.py</code> @0fbd678)</td>
+<td>nur Verfahren</td>
+<td>Grundsatz übernommen. Dort wird ein Dokument einer Akte zugeordnet; hier entstehen Vorgänge aus einem Netz von Gesprächen, mit Trennen und Zusammenführen</td>
+</tr>
+<tr>
+<td>Texterkennung</td>
+<td><code>cmp-doc-ocr-je-seite-mit-wortsicherheit</code> (Dokumenten-und-OCR-Aufbereiter @c733626)</td>
+<td>nur Verfahren</td>
+<td>ruft dasselbe Tesseract; mitliefern würde das Paket vervielfachen</td>
+</tr>
+<tr>
+<td>PDF-Bericht</td>
+<td><code>cmp-doc-pdf-bericht-ohne-bibliothek</code> (NEUBAU-MUELLER-CHECK)</td>
+<td>bewusst neu</td>
+<td>dort TypeScript im Browser; pypdfium2 ist hier schon im Paket und bettet Schriften ein</td>
+</tr>
+<tr>
+<td>Mails zu Ereignissen</td>
+<td><code>cmp-data-ereignisimport-mit-adaptern</code> (INCIDENT-TOOL)</td>
+<td>bewusst neu</td>
+<td>zerlegt kopierten Text, keine Maildateien</td>
+</tr>
+<tr>
+<td>PST, MSG lesen</td>
+<td>gesucht, nicht gefunden</td>
+<td>fremde Bausteine</td>
+<td>libpff-python, olefile</td>
+</tr>
+<tr>
+<td>Zusagen, Widersprüche, Dokumentfassungen</td>
+<td>gesucht, nicht gefunden</td>
+<td>neu</td>
+<td></td>
+</tr>
+</tbody>
+</table>
+<h3 id="t7-befunde-und-folgen">Befunde und Folgen</h3>
+<ul>
+<li><strong>Platzbedarf:</strong> Nicht das Suchverzeichnis war schuld, sondern die Tabellenart der Originale. Andere Tabellenart, längere Texte gepackt.</li>
+<li><strong>Zähe Suche beim Einlesen:</strong> Python teilt sich in einem Prozess die Rechenzeit. Einlesen läuft jetzt in einem eigenen.</li>
+<li><strong>Arbeitsspeicher der Auswertung:</strong> erst 1,2 GB bei 100.000 Mails, weil alle Aussagen gleichzeitig geladen waren. Jetzt in Portionen.</li>
+<li><strong>Paketbau:</strong> Eine Aufräumregel für Linux löschte unter Windows <code>Lib/threading.py</code>, weil Windows Groß- und Kleinschreibung nicht unterscheidet. Der Selbsttest des fertigen Pakets hat es gefunden, bevor etwas ausgeliefert wurde.</li>
+<li><strong>PST:</strong> Der Baustein bricht an beschädigten Ordnern und bestimmten Anhängen ab. Solche Stellen werden übersprungen und gemeldet.</li>
+<li><strong>Erkennung:</strong> Drei Fehler zeigte erst der zurückgehaltene Bestand, siehe <code>ERKENNUNGSGUETE.md</code>.</li>
+</ul>
+<h3 id="t7-zwölf-fragen-der-vorprüfung-kurz">Zwölf Fragen der Vorprüfung (kurz)</h3>
+<p>1 bis 3, 5, 6: kein Rechner, nicht betroffen. 4 und 7: Akte mit Verlauf, Zeitregler und Beleg je Aussage; Muster aus dem Atlas geprüft, nichts Passendes. 8: Referenzbestände vor der Umsetzung. 9 Zu vermeiden: Vermutung als Tatsache, stilles Verschmelzen, Knopf ohne Wirkung. 10 bis 12: siehe Matrix.</p>
+<h2 id="t7-2026-12-28-0-1-0-einlesen-suche-oberfläche">2026-12-28 – 0.1.0: Einlesen, Suche, Oberfläche</h2>
+<p><strong>Auftrag:</strong> eigenständiges Mailprogramm mit Suche und Wissensengine; Reihenfolge geändert, Umfang nicht. Thunderbird bleibt vorerst produktiv. Die angekündigte V3 lag nicht bei. Begonnen wurde mit dem Kern, den jede Reihenfolge braucht und der nichts zerstören kann: nur lesen.</p>
+<h3 id="t7-übernahmematrix_1">Übernahmematrix</h3>
+<p>Atlas-Stand: Vault-Commit <code>1a0b579</code>. Suchworte unter anderem: E-Mail EML MBOX importieren; Volltextsuche SQLite FTS5 deutsch; Suche mit Tippfehlern und Umlauten; Abfragesprache mit UND ODER NICHT; Text aus PDF und Office lokal auslesen; HTML sicher anzeigen fremder Inhalt; Referenznummern Beträge Fristen erkennen; verschiebbare Bereiche Layout speichern.</p>
+<table>
+<thead>
+<tr>
+<th>Funktion</th>
+<th>Vorhanden</th>
+<th>Entscheidung</th>
+<th>Begründung</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Verschlüsselung</td>
+<td>MEIN-AKTENSCHRANK <code>krypto.py</code> @0fbd678</td>
+<td>übernommen, gekürzt</td>
+<td></td>
+</tr>
+<tr>
+<td>Datenbank, Vorgang, Zwischenspeicher</td>
+<td>MEIN-AKTENSCHRANK <code>speicher.py</code>, <code>cmp-persistence-zwischenspeicher-am-bestand</code></td>
+<td>angepasst</td>
+<td>zwei Verbindungen, Originale in der Datenbank</td>
+</tr>
+<tr>
+<td>Örtlicher Server und Fenster</td>
+<td>MEIN-AKTENSCHRANK <code>server.py</code>, Ursprung <code>cmp-ui-lokale-browseroberflaeche-mit-formular-token</code></td>
+<td>angepasst</td>
+<td></td>
+</tr>
+<tr>
+<td>Windows-Paket</td>
+<td>MEIN-AKTENSCHRANK <code>paket_bauen.py</code></td>
+<td>angepasst</td>
+<td>ohne Texterkennung und Sprache</td>
+</tr>
+<tr>
+<td>IBAN-Prüfziffer</td>
+<td>familienarchiv-tool, über MEIN-AKTENSCHRANK</td>
+<td>übernommen</td>
+<td></td>
+</tr>
+<tr>
+<td>Nummern, Beträge, Fristen</td>
+<td><code>cmp-data-dokumentwerte-regelbasiert-mit-fundstelle</code></td>
+<td>nur Verfahren</td>
+<td>auf eingescannte Briefe zugeschnitten, braucht hier drei Sprachen und kein Lesefehler-Ausbessern</td>
+</tr>
+<tr>
+<td>Lesen im eigenen Prozess</td>
+<td>Dokumenten-und-OCR-Aufbereiter, MEIN-AKTENSCHRANK <code>leseprozess.py</code></td>
+<td>nur Verfahren</td>
+<td>dort ein Prozess je Dokument, bei tausenden Anhängen zu langsam</td>
+</tr>
+<tr>
+<td>Volltextsuche</td>
+<td><code>cmp-search-projektindex-fts5-inkrementell</code>, <code>cmp-search-lokale-suche-mit-zusammensetzungen</code>, MEIN-AKTENSCHRANK <code>suche.py</code></td>
+<td>nur Verfahren</td>
+<td>für einige tausend Einträge gebaut; Abfragesprache fehlt dort</td>
+</tr>
+<tr>
+<td>Arbeitsfläche</td>
+<td><code>cmp-ui-arbeitsflaeche-mit-layoutmodell</code></td>
+<td>bewusst neu</td>
+<td>freies Raster; ein Mailprogramm braucht wenige feste Bereiche mit Trennlinien</td>
+</tr>
+<tr>
+<td>Mailformate, Abfragesprache, dreiwertige Suche</td>
+<td>gesucht, nicht gefunden</td>
+<td>neu</td>
+<td></td>
+</tr>
+<tr>
+<td>Lokale Wissenssuche</td>
+<td>Repository <code>Lokale-Wissenssuche-TOOL</code> ist leer</td>
+<td>–</td>
+<td>nichts zu übernehmen</td>
+</tr>
+</tbody>
+</table>
+<h3 id="t7-zwölf-fragen-der-vorprüfung-kurz_1">Zwölf Fragen der Vorprüfung (kurz)</h3>
+<p>1 bis 3, 5, 6: kein Rechner, nicht betroffen. 4 Benutzerführung: Einstieg nach dem Muster geführter Schritte. 7 Ergebnisdarstellung: neu. 8 Tests: Aufbau aus MEIN-AKTENSCHRANK. 9 Zu vermeiden: Knopf ohne Wirkung, Fokusverlust beim Neuzeichnen, Farbe als einziges Merkmal. 10 bis 12: siehe Matrix.</p>
+<h3 id="t7-von-den-tests-gefunden-und-behoben">Von den Tests gefunden und behoben</h3>
+<ul>
+<li>Umlaute in Kopfzeilen ohne Kodierung wurden zu Fragezeichen.</li>
+<li>Kurze PDFs galten als eingescannt.</li>
+<li><code>*vertrag*</code> fand Verträge nicht.</li>
+<li>Die Suche war während des Einlesens von 100.000 Mails dauerhaft zäh (im Mittel 1,5 Sekunden). Ergebnisse dürfen dabei jetzt einige Sekunden alt sein; die meisten Suchen sind damit sofort da, einzelne dauern weiterhin bis 5 Sekunden.</li>
+<li>Layout ging verloren, wenn direkt danach neu geladen wurde.</li>
+<li>Unter Windows verbieten Dateinamen den Doppelpunkt; die Maildir-Prüfung war darauf nicht vorbereitet.</li>
+</ul>
+<h3 id="t7-prüfläufe">Prüfläufe</h3>
+<p><code>python -m pytest tests</code> (131), <code>python tests/browserlauf.py</code> (50), <code>python werkzeuge/messen.py 1000 10000 100000</code>, GitHub-Ablauf <code>pruefen</code> auf Windows und Linux. Ergebnisse in PRUEFBERICHT.</p></main></body></html>

@@ -1,5 +1,43 @@
 # Entwicklungslogbuch
 
+## 2026-12-28 – 0.2.0: V3, Rest von Stufe 1, Wissensengine
+
+**Auftrag:** V3 hinterlegen, Soll-Ist-Abgleich, offene Punkte der Stufe 1, danach die Wissensengine ohne Sprachmodell. Der Abgleich steht in `SOLL_IST_V3.md`.
+
+### Ablauf in Commits
+
+| Commit | Inhalt |
+|---|---|
+| `f0504c4` | V3, Soll-Ist-Abgleich, Marktvergleich |
+| `c96cb52` | Referenzfälle, **bevor** es Erkennungsregeln gab |
+| `5d42b68` | Regeln eingefroren, danach erste Auswertung des zurückgehaltenen Bestands |
+| `dc58d29` | Akten, Entdeckungen, Berichte, Entfernen, Wiederherstellen, Praxistest, Übersetzungen |
+| `416a81f`, `3f1ac42` | Linux-Paket, Selbsttest, Prüfablauf für beide Systeme |
+
+### Übernahmematrix
+
+| Funktion | Vorhanden | Entscheidung | Begründung |
+|---|---|---|---|
+| Verknüpfen mit Grund, belegt oder vermutet | `cmp-data-verknuepfung-mit-grund` (MEIN-AKTENSCHRANK `wissen.py` @0fbd678) | nur Verfahren | Grundsatz übernommen. Dort wird ein Dokument einer Akte zugeordnet; hier entstehen Vorgänge aus einem Netz von Gesprächen, mit Trennen und Zusammenführen |
+| Texterkennung | `cmp-doc-ocr-je-seite-mit-wortsicherheit` (Dokumenten-und-OCR-Aufbereiter @c733626) | nur Verfahren | ruft dasselbe Tesseract; mitliefern würde das Paket vervielfachen |
+| PDF-Bericht | `cmp-doc-pdf-bericht-ohne-bibliothek` (NEUBAU-MUELLER-CHECK) | bewusst neu | dort TypeScript im Browser; pypdfium2 ist hier schon im Paket und bettet Schriften ein |
+| Mails zu Ereignissen | `cmp-data-ereignisimport-mit-adaptern` (INCIDENT-TOOL) | bewusst neu | zerlegt kopierten Text, keine Maildateien |
+| PST, MSG lesen | gesucht, nicht gefunden | fremde Bausteine | libpff-python, olefile |
+| Zusagen, Widersprüche, Dokumentfassungen | gesucht, nicht gefunden | neu | |
+
+### Befunde und Folgen
+
+- **Platzbedarf:** Nicht das Suchverzeichnis war schuld, sondern die Tabellenart der Originale. Andere Tabellenart, längere Texte gepackt.
+- **Zähe Suche beim Einlesen:** Python teilt sich in einem Prozess die Rechenzeit. Einlesen läuft jetzt in einem eigenen.
+- **Arbeitsspeicher der Auswertung:** erst 1,2 GB bei 100.000 Mails, weil alle Aussagen gleichzeitig geladen waren. Jetzt in Portionen.
+- **Paketbau:** Eine Aufräumregel für Linux löschte unter Windows `Lib/threading.py`, weil Windows Groß- und Kleinschreibung nicht unterscheidet. Der Selbsttest des fertigen Pakets hat es gefunden, bevor etwas ausgeliefert wurde.
+- **PST:** Der Baustein bricht an beschädigten Ordnern und bestimmten Anhängen ab. Solche Stellen werden übersprungen und gemeldet.
+- **Erkennung:** Drei Fehler zeigte erst der zurückgehaltene Bestand, siehe `ERKENNUNGSGUETE.md`.
+
+### Zwölf Fragen der Vorprüfung (kurz)
+
+1 bis 3, 5, 6: kein Rechner, nicht betroffen. 4 und 7: Akte mit Verlauf, Zeitregler und Beleg je Aussage; Muster aus dem Atlas geprüft, nichts Passendes. 8: Referenzbestände vor der Umsetzung. 9 Zu vermeiden: Vermutung als Tatsache, stilles Verschmelzen, Knopf ohne Wirkung. 10 bis 12: siehe Matrix.
+
 ## 2026-12-28 – 0.1.0: Einlesen, Suche, Oberfläche
 
 **Auftrag:** eigenständiges Mailprogramm mit Suche und Wissensengine; Reihenfolge geändert, Umfang nicht. Thunderbird bleibt vorerst produktiv. Die angekündigte V3 lag nicht bei. Begonnen wurde mit dem Kern, den jede Reihenfolge braucht und der nichts zerstören kann: nur lesen.
