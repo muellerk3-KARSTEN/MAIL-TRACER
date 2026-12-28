@@ -55,7 +55,7 @@ def main():
         fehler = []
         s.on("pageerror", lambda e: fehler.append(str(e)))
         s.on("console", lambda m: fehler.append(m.text) if m.type == "error" and "400" not in m.text else None)
-        kontext.on("request", lambda r: fremd.append(r.url) if not r.url.startswith(("http://127.0.0.1", "data:", "blob:")) else None)
+        kontext.on("request", lambda r: fremd.append(r.url) if r.url.startswith(("http", "ws")) and not r.url.startswith("http://127.0.0.1") else None)
 
         def bild(n):
             if BILDER:

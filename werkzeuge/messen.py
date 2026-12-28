@@ -38,7 +38,7 @@ def messe(n):
     while faden.is_alive():                 # Bedienung während des Einlesens
         phasen.setdefault(lauf.phase, time.perf_counter() - a)
         s = time.perf_counter()
-        suche.suche(b, abfrage.lies("vertrag rechnung"))
+        suche.suche(b, abfrage.lies(f"{beispiel._WORT[len(waehrend) % 40]} rechnung"))
         waehrend.append((time.perf_counter() - s) * 1000)
         time.sleep(0.4)
     dauer = time.perf_counter() - a
