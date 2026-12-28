@@ -1,0 +1,8 @@
+# Windows-Paket: genaue Fassungen mit SHA-256. Python von github.com/astral-sh/python-build-standalone, Räder von PyPI (cp313, win_amd64).
+cpython-3.13.18+20261210-x86_64-pc-windows-msvc-install_only_stripped.tar.gz --hash=sha256:a70ce55205f261e3157a6768ddfc08dd71c86568a34bc61acdae22027e16d72a
+cffi-2.1.1-cp313-cp313-win_amd64.whl --hash=sha256:1aa5645c30469b09530c4ebca77ebf8f17618293c58f8549cb1a543a50236e7d
+cryptography-51.0.1-cp311-abi3-win_amd64.whl --hash=sha256:4cff43c6fde29acf0466adca952a9be5832e08fc4486d2e2bc500578b15c4854
+nh3-0.3.8-cp39-abi3-win_amd64.whl --hash=sha256:835514cc418afe7815af9855b7461bd050a0eaa5a40487fc369b69d63b60dbff
+pycparser-3.12-py3-none-any.whl --hash=sha256:a076f3f489b39b43ed13563a1dafe42447445bec2e294154ec5c57fcdda4c85e
+pypdfium2-5.16.1-py3-none-win_amd64.whl --hash=sha256:90e3484ee3eec10daddf2d1509e7d7bd06e845437b76941e870720633df13391
+sqlcipher3-0.7.0-cp313-cp313-win_amd64.whl --hash=sha256:63d5ea7d713d6ed69ff3e5cfb042b7350c4947e4c1b5faca5fd405250015cc8c

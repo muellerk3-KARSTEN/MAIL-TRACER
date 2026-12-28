@@ -1,0 +1,4 @@
+cryptography
+nh3
+pypdfium2
+sqlcipher3

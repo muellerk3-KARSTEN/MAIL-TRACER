@@ -1,0 +1,44 @@
+# Prüft auf echtem Windows und Linux. Nur erfundene Mails, keine Geheimnisse.
+name: pruefen
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: pruefen-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 20
+    env:
+      PYTHONUTF8: "1"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - run: pip install -r requirements.txt pytest playwright openpyxl pypdf
+      - run: python -m pytest -q tests
+      - name: Bedienung in Edge
+        run: python tests/browserlauf.py bilder
+        env:
+          MAILTRACE_PROBE_KANAL: msedge
+      - name: Paket bauen und mit dem mitgelieferten Python testen
+        run: |
+          python werkzeuge/bauteile_holen.py bauteile
+          python werkzeuge/paket_bauen.py bauteile dist
+          cd dist/MailTrace/programm
+          ../python/python.exe -m mailtrace selbsttest
+  linux:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - run: pip install -r requirements.txt pytest openpyxl pypdf
+      - run: python -m pytest -q tests && python -m mailtrace selbsttest
