@@ -32,13 +32,33 @@ jobs:
           python werkzeuge/paket_bauen.py bauteile dist
           cd dist/MailTrace/programm
           ../python/python.exe -m mailtrace selbsttest
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: bilder-windows
+          path: bilder
+          retention-days: 5
+          if-no-files-found: ignore
   linux:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
           python-version: "3.13"
-      - run: pip install -r requirements.txt pytest openpyxl pypdf
-      - run: python -m pytest -q tests && python -m mailtrace selbsttest
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq tesseract-ocr tesseract-ocr-deu
+      - run: pip install -r requirements.txt pytest playwright openpyxl pypdf pillow
+      - run: python -m pytest -q tests && python werkzeuge/woerter.py
+      - name: Bedienung in Chrome
+        run: python tests/browserlauf.py bilder
+        env:
+          MAILTRACE_PROBE_KANAL: chrome
+      - name: Paket bauen und mit dem mitgelieferten Python testen
+        run: |
+          python werkzeuge/bauteile_holen.py bauteile linux
+          python werkzeuge/paket_bauen.py bauteile dist linux
+          mkdir probe && tar xzf dist/MailTrace-*-Linux.tar.gz -C probe
+          env -i HOME=$PWD/probe PATH=/usr/bin:/bin LANG=C.UTF-8 sh probe/MailTrace/selbsttest.sh < /dev/null | tee aus.txt; grep -q "Alles in Ordnung" aus.txt
+      - name: Paket auf der ältesten unterstützten Grundlage testen
+        run: docker run --rm -v "$PWD/probe:/p" debian:11 sh -c "/p/MailTrace/selbsttest.sh < /dev/null" | tee aus2.txt; grep -q "Alles in Ordnung" aus2.txt

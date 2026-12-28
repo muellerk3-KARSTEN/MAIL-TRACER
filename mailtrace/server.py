@@ -271,7 +271,7 @@ def _browser() -> str:
                 if (Path(basis) / teil).is_file():
                     return str(Path(basis) / teil)
         return ""
-    return next((p for n in ("microsoft-edge", "google-chrome", "chromium", "chromium-browser") if (p := shutil.which(n))), "")
+    return next((p for n in ("google-chrome", "google-chrome-stable", "chromium", "chromium-browser", "microsoft-edge", "microsoft-edge-stable", "brave-browser", "vivaldi") if (p := shutil.which(n))), "")
 
 
 def oeffne_fenster(adresse: str) -> None:

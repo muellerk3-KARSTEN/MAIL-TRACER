@@ -94,6 +94,11 @@ def _worte_je_vorgang(b: Bestand) -> None:
         db.execute("UPDATE vorgang SET worte=coalesce((SELECT json_group_array(w) FROM (SELECT max(s.wort) w, sum(s.gewicht) g FROM schlagwort s WHERE s.gespraech IN (SELECT m.gespraech FROM mail m JOIN vorgang_mail x ON x.mail=m.id WHERE x.vorgang=vorgang.id) GROUP BY s.stamm ORDER BY g DESC LIMIT 5)),'[]')")
 
 
+def faellig(b: Bestand) -> bool:
+    """Gibt es seit der letzten Auswertung Neues?"""
+    return veraltet(b) or b.einstellung("schlagwort_bis", 0) != (b.wert("SELECT max(id) FROM mail") or 0) or bool(b.wert("SELECT 1 FROM anhang WHERE eingebettet=0 AND zustand IN ('gelesen','teilweise') AND sha NOT IN (SELECT sha FROM dokument) LIMIT 1"))
+
+
 def berechne(b: Bestand, lauf=None) -> None:
     def schritt(name, von=0):
         if lauf:
@@ -428,6 +433,10 @@ def _schreibe(b: Bestand, lage: _Lage, kanten: list[dict]) -> None:
     if alle:
         for m, a in b.zeilen("SELECT mail, adresse FROM adresse WHERE rolle IN ('an','cc') AND mail IN (SELECT mail FROM aussage)"):
             adressaten[m].add(partei(a, lage.eigene))
+    fassungen = defaultdict(list)
+    for e in kanten:
+        if e["art"] == "fassung" and vorgang_von.get(e["a"]) and vorgang_von.get(e["a"]) == vorgang_von.get(e["b"]):
+            fassungen[vorgang_von[e["a"]]].append(e)
     neu_a, wider = [], []
     je_vorgang = defaultdict(list)
     for vid, m, _ in glieder:
@@ -441,8 +450,9 @@ def _schreibe(b: Bestand, lage: _Lage, kanten: list[dict]) -> None:
             offen[gid] += a["stand"] in ("offen", "verschoben") and a["urteil"] != "verworfen"
         if gid > 0:
             wider += [(gid, w, a["mail"], "widerruf", t, a["text"], "", "hinweis") for a in liste if a["art"] == "widerruf" and a["urteil"] != "verworfen" for w, t in a.get("gegen", ())]
+    vorrat = _vorrat(b, glieder)
     for vid, mails in je_vorgang.items():
-        wider += _widersprueche(b, lage, vid, mails, kanten)
+        wider += _widersprueche(b, lage, vid, mails, fassungen.get(vid, ()), vorrat)
     urteil_w = {frozenset((x, y)): w for x, y, w in k["widerspruch"]}
     wider = [(*w[:7], urteil_w.get(frozenset((lage.mail[w[1]][5], lage.mail[w[2]][5])), "hinweis")) for w in wider if w[1] and w[1] in lage.mail]
     zahl_w = Counter(w[0] for w in wider if w[7] != "verworfen")
@@ -486,9 +496,9 @@ def _taten(b: Bestand, lage: _Lage, liste: list[dict], mails: list[int], adressa
                 continue
             if i not in texte:
                 t = b.wert("SELECT f_text(eigen) FROM inhalt WHERE mail=?", i) or ""
-                texte[i] = [re.sub(r"\s+", " ", t[v:e]) for v, e in aussagen.saetze(t[:20_000])]
-            for s in texte[i]:
-                if verb in {stamm(w) for w in zerlege(s)} and not s.endswith("?") and aussagen.gemeinsam(sachen - {verb}, aussagen.sachwoerter(s) - {verb}):
+                texte[i] = [({stamm(w) for w in zerlege(s)}, aussagen.sachwoerter(s)) for v, e in aussagen.saetze(t[:20_000]) if not (s := t[v:e]).endswith("?")]
+            for staemme, worte in texte[i]:
+                if verb in staemme and aussagen.gemeinsam(sachen - {verb}, worte - {verb}):
                     aus.setdefault(z["id"], []).append((i, lage.mail[i][2]))
                     break
     return aus
@@ -561,17 +571,34 @@ def etikett(text: str, stelle: int) -> str:
     return GLEICH.get(w) or (stamm(w) if m[1][0].isupper() else "")
 
 
-def _widersprueche(b: Bestand, lage: _Lage, vid: int, mails: list[int], kanten: list[dict]) -> list[tuple]:
-    aus, p = [], ",".join("?" * len(mails))
-    drin = set(mails)
-    betraege = b.zeilen(f"SELECT mail, feld, anhang, von, bis, zahl, waehrung, wert FROM fund WHERE art='betrag' AND feld IN ('eigen','anhang') AND mail IN ({p})", *mails) if len(mails) <= 900 else []
-    termine = b.zeilen(f"SELECT mail, von, norm, wert, bis FROM fund WHERE art IN ('datum','frist') AND feld='eigen' AND mail IN ({p})", *mails) if len(mails) <= 900 else []
+def _vorrat(b: Bestand, glieder: list[tuple]) -> dict:
+    """Beträge und Tage aller Vorgangsmails in zwei Abfragen statt in zweien je Vorgang."""
+    drin, aus = {g[1] for g in glieder}, {"betrag": defaultdict(list), "termin": defaultdict(list)}
+    if drin:
+        for m, *z in b.zeilen("SELECT mail, von, bis, zahl, waehrung FROM fund WHERE art='betrag' AND feld='eigen'"):
+            if m in drin:
+                aus["betrag"][m].append(z)
+        for m, *z in b.zeilen("SELECT mail, von, norm, bis FROM fund WHERE art IN ('datum','frist') AND feld='eigen'"):
+            if m in drin:
+                aus["termin"][m].append(z)
+        aus["vereinbart"] = {z[0] for z in b.zeilen("SELECT rowid FROM volltext WHERE volltext MATCH 'eigen : (vereinbart* OR ausgemacht OR abgesprochen OR zugesagt OR abgemacht OR agreed OR acordad* OR acordamos OR convenid* OR pactad*)'")}
+    return aus
+
+
+def _widersprueche(b: Bestand, lage: _Lage, vid: int, mails: list[int], kanten: list[dict], vorrat: dict) -> list[tuple]:
+    aus, drin = [], set(mails)
+    betraege = [(m, *z) for m in mails for z in vorrat["betrag"].get(m, ())]
+    if len({(z[3], z[4]) for z in betraege}) < 2:          # ein einziger Betrag widerspricht sich nicht
+        betraege = []
+    termine = [(m, *z) for m in mails for z in vorrat["termin"].get(m, ())]
+    if len({z[2] for z in termine}) < 2:
+        termine = []
     texte: dict = {}
 
-    def text(m, anhang=0):
-        if (m, anhang) not in texte:
-            texte[m, anhang] = (b.wert("SELECT f_text(text) FROM anhang WHERE id=?", anhang) if anhang else b.wert("SELECT f_text(eigen) FROM inhalt WHERE mail=?", m)) or ""
-        return texte[m, anhang]
+    def text(m):
+        if m not in texte:
+            texte[m] = b.wert("SELECT f_text(eigen) FROM inhalt WHERE mail=?", m) or ""
+        return texte[m]
 
     def satz(t, von, bis):
         v = max(t.rfind("\n", 0, von), max((x for x, y in aussagen.saetze(t[:von + 300]) if x <= von), default=0) - 1) + 1
@@ -590,39 +617,38 @@ def _widersprueche(b: Bestand, lage: _Lage, vid: int, mails: list[int], kanten: 
     zeit = {m: (lage.mail[m][2] or "9", m) for m in mails}
     je = defaultdict(dict)
     stellen = defaultdict(list)
-    for m, feld, anhang, von, bis, zahl, wae, wert in sorted(betraege, key=lambda z: (zeit[z[0]], z[3])):
-        t = text(m, anhang)
-        if feld == "eigen":
-            stellen[m].append((zahl, wae, von, bis, wert, satz(t, von, bis)))
-        if feld == "eigen" and (e := etikett(t, von)) and not VEREINBART.search(t[max(0, von - 40):von]):
-            je[(e, wae)].setdefault(m, (zahl, satz(t, von, bis), wert))
+    for m, von, bis, zahl, wae in sorted(betraege, key=lambda z: (zeit[z[0]], z[1])):
+        t = text(m)
+        stellen[m].append((zahl, wae, von, bis))
+        if (e := etikett(t, von)) and not VEREINBART.search(t[max(0, von - 40):von]):
+            je[(e, wae)].setdefault(m, (zahl, von, bis))
     gemeldet = set()
     for (e, _), werte in je.items():
         reihe = sorted(werte.items(), key=lambda z: zeit[z[0]])
         for (m1, x), (m2, y) in zip(reihe, reihe[1:]):
             if x[0] != y[0] and not _verschiedene_rechnungen(b, m1, m2):
-                aus.append((vid, m1, m2, "betrag", x[1], y[1], e, "hinweis"))
+                aus.append((vid, m1, m2, "betrag", satz(text(m1), *x[1:]), satz(text(m2), *y[1:]), e, "hinweis"))
                 gemeldet.add((m2, frozenset((x[0], y[0]))))
     # 3. „vereinbart waren …“ gegen den Betrag, den die andere Seite zuletzt genannt hat
     for m in mails:
-        for zahl, wae, von, _, _, s in stellen[m]:
+        for zahl, wae, von, bis in stellen[m] if m in vorrat["vereinbart"] else ():
             if not VEREINBART.search(text(m)[max(0, von - 60):von + 40]):
                 continue
             ich = partei(lage.mail[m][1], lage.eigene)
             for m0 in reversed([x for x in mails if zeit[x] < zeit[m] and partei(lage.mail[x][1], lage.eigene) != ich and any(z[1] == wae for z in stellen[x])]):
                 andere = [z for z in stellen[m0] if z[1] == wae]
                 if all(z[0] != zahl for z in andere) and (m, frozenset((andere[0][0], zahl))) not in gemeldet:
-                    aus.append((vid, m0, m, "vereinbart", andere[0][5], s, "", "hinweis"))
+                    aus.append((vid, m0, m, "vereinbart", satz(text(m0), *andere[0][2:]), satz(text(m), von, bis), "", "hinweis"))
                 break
     # 4. gleicher Termin, anderer Tag
     tage = defaultdict(dict)
-    for m, von, tag, wert, bis in sorted(termine, key=lambda z: (zeit[z[0]], z[1])):
+    for m, von, tag, bis in sorted(termine, key=lambda z: (zeit[z[0]], z[1])):
         t = text(m)
         if x := _TERMIN.search(re.split(r"[.!?]\s", t[max(0, von - 60):von])[-1]):
-            tage[stamm(x[1].lower())].setdefault(m, (tag, satz(t, von, bis)))
+            tage[stamm(x[1].lower())].setdefault(m, (tag, von, bis))
     for e, werte in tage.items():
         reihe = sorted(werte.items(), key=lambda z: zeit[z[0]])
-        aus += [(vid, m1, m2, "termin", x[1], y[1], e, "hinweis") for (m1, x), (m2, y) in zip(reihe, reihe[1:]) if x[0] != y[0] and x[0] >= lage.mail[m2][2][:10]]
+        aus += [(vid, m1, m2, "termin", satz(text(m1), *x[1:]), satz(text(m2), *y[1:]), e, "hinweis") for (m1, x), (m2, y) in zip(reihe, reihe[1:]) if x[0] != y[0] and x[0] >= lage.mail[m2][2][:10]]
     return aus
 
 

@@ -180,7 +180,9 @@ def adressen(app, d):
     if "setze" in d:
         b.setze_einstellung("eigene_adressen", list(dict.fromkeys(a.strip().lower() for a in d["setze"] if "@" in a))[:50])
         b.setze_einstellung("adressen_gefragt", True)
-        einlesen.nachfuehren(b)
+        if not app.lauf_aktiv():          # wer „ich“ ist, entscheidet mit über Zusagen und Vorgänge
+            einlesen.nachfuehren(b)
+            _rechne_neu(app)
     return {"eigene": b.einstellung("eigene_adressen", []), "vorschlag": einlesen.adressvorschlag(b)}
 
 

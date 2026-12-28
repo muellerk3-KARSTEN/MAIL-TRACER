@@ -158,7 +158,7 @@ function laufZeigen(l) {
 async function adressfrage() {
   const a = await ruf('adressen'); if (!a.vorschlag.length && !a.eigene.length) return;
   const an = new Set(a.eigene), mehr = el('input', { type: 'text', placeholder: 'name@anbieter.de' });
-  const d = dialog(t('Welche Adressen gehören dir?'), el('div', { klasse: 'stapel' }, el('p', {}, t('Daran erkennt MailTrace, welche Mails du gesendet hast und welche deiner Fragen noch offen sind.')), el('div', {}, [...new Set([...a.eigene, ...a.vorschlag.map(v => v.adresse)])].map(x => el('label', { klasse: 'reihe', style: 'padding:.25rem 0' }, el('input', { type: 'checkbox', checked: an.has(x), onchange: e => { e.target.checked ? an.add(x) : an.delete(x); } }), x))), el('label', { klasse: 'feldzeile' }, el('span', {}, t('Weitere Adresse')), mehr), el('div', {}, knopf(t('Übernehmen'), async () => { await ruf('adressen', { setze: [...an, mehr.value] }); d.close(); await navigation(); suche(null); }, 'haupt'))));
+  const d = dialog(t('Welche Adressen gehören dir?'), el('div', { klasse: 'stapel' }, el('p', {}, t('Daran erkennt MailTrace, welche Mails du gesendet hast und welche deiner Fragen noch offen sind.')), el('div', {}, [...new Set([...a.eigene, ...a.vorschlag.map(v => v.adresse)])].map(x => el('label', { klasse: 'reihe', style: 'padding:.25rem 0' }, el('input', { type: 'checkbox', checked: an.has(x), onchange: e => { e.target.checked ? an.add(x) : an.delete(x); } }), x))), el('label', { klasse: 'feldzeile' }, el('span', {}, t('Weitere Adresse')), mehr), el('div', {}, knopf(t('Übernehmen'), async () => { await ruf('adressen', { setze: [...an, mehr.value] }); d.close(); verfolge(); await navigation(); suche(null); }, 'haupt'))));
 }
 
 /* ---------- Einstellungen */

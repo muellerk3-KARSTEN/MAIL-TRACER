@@ -2,3 +2,5 @@ cryptography
 nh3
 pypdfium2
 sqlcipher3
+libpff-python==20261030
+olefile==0.47

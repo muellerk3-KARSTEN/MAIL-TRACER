@@ -273,10 +273,12 @@ class Lauf:
         try:
             self._buendel_ende()
             self.phase = "ordnet"
-            nachfuehren(self.b)
+            from . import wissen
+            unveraendert = not any(self.zahl.get(k) for k in ("neu", "doppelt", "geloescht", "entfernt", "dateien")) and not wissen.faellig(self.b)
+            if not unveraendert:
+                nachfuehren(self.b)
             self._anhaenge()
-            if not self.halt:
-                from . import wissen
+            if not self.halt and (not unveraendert or wissen.faellig(self.b)):
                 self.phase, self.menge, self.von, self.jetzt = "verknuepft", 0, 0, ""
                 wissen.berechne(self.b, self)
         finally:

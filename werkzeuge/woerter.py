@@ -26,7 +26,7 @@ def noetig() -> list[str]:
             aus += re.findall(rf":\s*{q}", m[2])
         for m in re.finditer(rf"(?:name|info): {q}", s):
             aus.append(m[1])
-        for m in re.finditer(rf"\bt\([^()']*\[?\{{([^{{}}]*)\}}\[", s):      # t({ a: 'Wort', b: 'Wort' }[x])
+        for m in re.finditer(r"\bt\([^()']*\[?\{([^{}]*)\}\[", s):      # t({ a: 'Wort', b: 'Wort' }[x])
             aus += re.findall(rf":\s*{q}", m[1])
         for m in re.finditer(rf"\bt\([\w.]+ \|\| {q}\)", s):
             aus.append(m[1])
@@ -40,7 +40,7 @@ def noetig() -> list[str]:
             aus += [m[1], m[2]]
         for m in re.finditer(rf"\['(\w+)', {q}, [\w.]+(?:\.length)?, \w+\(a", s):
             aus.append(m[2])
-        for m in re.finditer(rf"const (?:was|art) = \{{(.*?)\}}\[", s):
+        for m in re.finditer(r"const (?:was|art) = \{(.*?)\}\[", s):
             aus += re.findall(rf":\s*{q}", m[1])
         if "Erfundene Beispielmails" in s:
             aus.append("Erfundene Beispielmails")
