@@ -31,5 +31,10 @@ Atlas-Stand: Vault-Commit `1a0b579`. Suchworte unter anderem: E-Mail EML MBOX im
 - Umlaute in Kopfzeilen ohne Kodierung wurden zu Fragezeichen.
 - Kurze PDFs galten als eingescannt.
 - `*vertrag*` fand Verträge nicht.
-- Suche während des Einlesens dauerte bei 100.000 Mails bis zu 5 Sekunden; Ergebnisse dürfen dabei jetzt einige Sekunden alt sein.
+- Die Suche war während des Einlesens von 100.000 Mails dauerhaft zäh (im Mittel 1,5 Sekunden). Ergebnisse dürfen dabei jetzt einige Sekunden alt sein; die meisten Suchen sind damit sofort da, einzelne dauern weiterhin bis 5 Sekunden.
 - Layout ging verloren, wenn direkt danach neu geladen wurde.
+- Unter Windows verbieten Dateinamen den Doppelpunkt; die Maildir-Prüfung war darauf nicht vorbereitet.
+
+### Prüfläufe
+
+`python -m pytest tests` (131), `python tests/browserlauf.py` (50), `python werkzeuge/messen.py 1000 10000 100000`, GitHub-Ablauf `pruefen` auf Windows und Linux. Ergebnisse in PRUEFBERICHT.
